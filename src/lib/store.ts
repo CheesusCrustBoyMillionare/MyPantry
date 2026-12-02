@@ -1,0 +1,137 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import { normalise, resolveIngredient } from "./ingredients";
+import type { Preference, Preferences } from "./planner";
+
+export const LOCATIONS = ["Cupboard", "Fridge", "Freezer"] as const;
+export type Location = (typeof LOCATIONS)[number];
+
+export interface PantryItem {
+  id: string;
+  name: string;
+  quantity: string;
+  location: Location;
+}
+
+export interface ShoppingItem {
+  id: string;
+  name: string;
+  checked: boolean;
+}
+
+export interface AppState {
+  pantry: PantryItem[];
+  prefs: Preferences;
+  shopping: ShoppingItem[];
+}
+
+const KEY = "mypantry.v1";
+const EMPTY: AppState = { pantry: [], prefs: {}, shopping: [] };
+
+let state: AppState = EMPTY;
+let loaded = false;
+const listeners = new Set<() => void>();
+
+function load() {
+  loaded = true;
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    if (raw) state = { ...EMPTY, ...(JSON.parse(raw) as Partial<AppState>) };
+  } catch {
+    // Unreadable or blocked storage: start empty rather than crash.
+  }
+}
+
+function update(next: (s: AppState) => AppState) {
+  state = next(state);
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify(state));
+  } catch {
+    // Storage full or blocked: keep working in memory for this visit.
+  }
+  listeners.forEach((l) => l());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+}
+
+function getSnapshot() {
+  if (!loaded) load();
+  return state;
+}
+
+/** The whole app state, kept in this browser's local storage. */
+export const useAppState = (): AppState => useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
+
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+/** Two names are the same item if they resolve to one ingredient or read the same. */
+const sameItem = (a: string, b: string) => {
+  const [ia, ib] = [resolveIngredient(a), resolveIngredient(b)];
+  return ia || ib ? ia === ib : normalise(a) === normalise(b);
+};
+
+export interface NewPantryItem {
+  name: string;
+  quantity?: string;
+  location?: Location;
+}
+
+/** Add items to the pantry; an item already in stock is updated, not duplicated. */
+export function addToPantry(items: NewPantryItem[]) {
+  update((s) => {
+    const pantry = [...s.pantry];
+    for (const item of items) {
+      const name = item.name.trim();
+      if (!name) continue;
+      const at = pantry.findIndex((p) => sameItem(p.name, name));
+      if (at >= 0) {
+        pantry[at] = {
+          ...pantry[at],
+          quantity: item.quantity?.trim() || pantry[at].quantity,
+          location: item.location ?? pantry[at].location,
+        };
+      } else {
+        pantry.push({ id: newId(), name, quantity: item.quantity?.trim() ?? "", location: item.location ?? "Cupboard" });
+      }
+    }
+    return { ...s, pantry };
+  });
+}
+
+export const updatePantryItem = (id: string, patch: Partial<Omit<PantryItem, "id">>) =>
+  update((s) => ({ ...s, pantry: s.pantry.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
+
+export const removePantryItem = (id: string) =>
+  update((s) => ({ ...s, pantry: s.pantry.filter((p) => p.id !== id) }));
+
+/** Set a dish preference; choosing the current one again clears it. */
+export const setPreference = (dishId: string, pref: Preference) =>
+  update((s) => ({ ...s, prefs: { ...s.prefs, [dishId]: s.prefs[dishId] === pref ? undefined : pref } }));
+
+export function addToShopping(names: string[]) {
+  update((s) => {
+    const shopping = [...s.shopping];
+    for (const raw of names) {
+      const name = raw.trim();
+      if (name && !shopping.some((i) => sameItem(i.name, name))) shopping.push({ id: newId(), name, checked: false });
+    }
+    return { ...s, shopping };
+  });
+}
+
+export const toggleShoppingItem = (id: string) =>
+  update((s) => ({ ...s, shopping: s.shopping.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i)) }));
+
+export const removeShoppingItem = (id: string) =>
+  update((s) => ({ ...s, shopping: s.shopping.filter((i) => i.id !== id) }));
+
+/** Bought it: move every ticked shopping item into the pantry. */
+export function moveCheckedToPantry() {
+  const bought = state.shopping.filter((i) => i.checked);
+  addToPantry(bought.map((i) => ({ name: i.name })));
+  update((s) => ({ ...s, shopping: s.shopping.filter((i) => !i.checked) }));
+}

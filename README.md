@@ -1,0 +1,46 @@
+# MyPantry
+
+Scan your kitchen with your phone, see what you can cook, and shop for the dishes you like.
+
+- **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
+- **Pantry** – what is in stock, editable by hand.
+- **Dishes** – mark dishes you like and dislike.
+- **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, plus a tick-off list that moves bought items into the pantry.
+- **Hungry** – one button that shows what you can make right now, and what is one item away.
+
+## Running it
+
+```bash
+npm install
+cp .env.example .env.local   # then add your Anthropic API key
+npm run dev
+```
+
+Open http://localhost:3000. To try it on a phone, open the same address on your computer's network IP, or deploy it; phone cameras need HTTPS on anything other than localhost.
+
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Development server |
+| `npm run build` / `npm start` | Production build and server |
+| `npm test` | Unit tests (Vitest) |
+| `npm run lint` | ESLint |
+
+## How it is put together
+
+Next.js (App Router) + TypeScript + Tailwind CSS.
+
+| Path | Purpose |
+| --- | --- |
+| `src/lib/ingredients.ts` | Known ingredients and the name matcher (`"Cherry tomatoes"` → `tomato`) |
+| `src/lib/dishes.ts` | The dish catalog: what each dish needs |
+| `src/lib/planner.ts` | What can be made now, and the shopping planner |
+| `src/lib/store.ts` | App state, saved in the browser's local storage |
+| `src/app/api/scan/route.ts` | Sends photos to Claude and returns the items found |
+| `src/app/*/page.tsx` | The five screens |
+
+## Current limits
+
+- Data lives in the browser on one device. There are no accounts and nothing syncs between devices yet.
+- The dish catalog is a fixed list of about 30 dishes in code.
+- Stock is in/out per ingredient; amounts are notes and are not used when matching recipes.
+- `/api/scan` has no sign-in or rate limit, so add one before deploying publicly: anyone who finds the URL can spend your API credit.
