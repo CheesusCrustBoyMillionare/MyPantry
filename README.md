@@ -16,7 +16,9 @@ cp .env.example .env.local   # then add your Anthropic API key
 npm run dev
 ```
 
-Open http://localhost:3000. To try it on a phone, open the same address on your computer's network IP, or deploy it; phone cameras need HTTPS on anything other than localhost.
+Open http://localhost:3000.
+
+To try it on a phone on the same Wi-Fi, run the production build (`npm run build`, then `npm start`) and open `http://<your computer's IP address>:3000` on the phone. Installing it to the home screen needs HTTPS, so deploy it for that.
 
 | Command | What it does |
 | --- | --- |
