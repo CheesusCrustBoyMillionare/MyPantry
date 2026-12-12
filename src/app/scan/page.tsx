@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { MAX_SCAN_IMAGES, PASSCODE_HEADER, type ScanRequest, type ScanResult } from "@/lib/scan";
+import { SAMPLE_SCANS } from "@/lib/sample";
 import { addToPantry, LOCATIONS, type Location } from "@/lib/store";
 
 type Photo = ScanRequest["images"][number] & { preview: string };
@@ -85,6 +86,12 @@ export default function ScanPage() {
     }
   }
 
+  /** Show made-up results for the chosen place, for testing without a photo or the API. */
+  function trySample() {
+    setError("");
+    setFound(SAMPLE_SCANS[location].map((item, key) => ({ key, ...item, keep: !item.unsure, unsure: !!item.unsure })));
+  }
+
   const edit = (key: number, patch: Partial<Found>) => setFound((items) => items!.map((i) => (i.key === key ? { ...i, ...patch } : i)));
   const keeping = found?.filter((i) => i.keep && i.name.trim()) ?? [];
 
@@ -128,6 +135,12 @@ export default function ScanPage() {
             📷 {photos.length === 0 ? "Take or choose a photo" : "Add another photo"}
             <input type="file" accept="image/*" capture="environment" multiple className="sr-only" onChange={pick} />
           </label>
+        )}
+
+        {!found && (
+          <button className="btn-quiet w-full" onClick={trySample}>
+            🧪 Try a sample {location.toLowerCase()} (no photo needed)
+          </button>
         )}
 
         {askPasscode && photos.length > 0 && !found && (

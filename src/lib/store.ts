@@ -44,6 +44,9 @@ function load() {
 }
 
 function update(next: (s: AppState) => AppState) {
+  // A page that changes data without showing it (such as Scan) may not have loaded yet;
+  // starting from the empty state here would overwrite what is saved.
+  if (!loaded) load();
   state = next(state);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
