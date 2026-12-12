@@ -21,16 +21,17 @@ export default function ShoppingPage() {
   const { pantry, prefs, shopping } = useAppState();
   const [max, setMax] = useState(10);
   const [manual, setManual] = useState("");
-  // Suggestions start ticked; remember the ones unticked so switching trip size keeps them.
-  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  // Suggestions start unticked; ticks are kept by ingredient so switching trip size keeps them.
+  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
   const plan = planShopping(stockFrom(pantry.map((p) => p.name)), prefs, max);
   const checked = shopping.filter((i) => i.checked).length;
-  const picked = plan.items.filter((i) => !skipped.has(i.ingredientId));
+  const picked = plan.items.filter((i) => ticked.has(i.ingredientId));
+  const allPicked = plan.items.length > 0 && picked.length === plan.items.length;
 
   function toggleSuggestion(id: string) {
-    setSkipped((current) => {
+    setTicked((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);
       return next;
@@ -39,7 +40,7 @@ export default function ShoppingPage() {
 
   function addPicked() {
     addToShopping(picked.map((i) => ingredientName(i.ingredientId)));
-    setSkipped(new Set());
+    setTicked(new Set());
   }
 
   function addManual(event: React.FormEvent) {
@@ -79,14 +80,20 @@ export default function ShoppingPage() {
 
             {plan.items.length > 0 && (
               <>
-                <ul className="mt-3 divide-y divide-stone-100">
+                <button
+                  className="btn-quiet mt-3 min-h-9 px-3 text-sm"
+                  onClick={() => setTicked(allPicked ? new Set() : new Set(plan.items.map((i) => i.ingredientId)))}
+                >
+                  {allPicked ? "Untick all" : "Tick all"}
+                </button>
+                <ul className="mt-2 divide-y divide-stone-100">
                   {plan.items.map((item) => {
-                    const on = !skipped.has(item.ingredientId);
+                    const on = ticked.has(item.ingredientId);
                     return (
                       <li key={item.ingredientId}>
                         <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-stone-50">
                           <input type="checkbox" className="h-5 w-5 shrink-0 accent-emerald-700" checked={on} onChange={() => toggleSuggestion(item.ingredientId)} />
-                          <span className={on ? "" : "text-stone-400"}>
+                          <span>
                             <span className="block font-medium">{ingredientName(item.ingredientId)}</span>
                             <span className="block text-xs text-stone-500">for {item.forDishes.map(dishName).join(", ")}</span>
                           </span>
@@ -98,7 +105,7 @@ export default function ShoppingPage() {
                 <button className="btn-primary mt-3 w-full" disabled={picked.length === 0} onClick={addPicked}>
                   {picked.length === 0
                     ? "Tick the items you want"
-                    : picked.length === plan.items.length
+                    : allPicked
                       ? "Add all to my list"
                       : `Add ${picked.length} item${picked.length === 1 ? "" : "s"} to my list`}
                 </button>
