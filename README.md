@@ -12,7 +12,7 @@ Scan your kitchen with your phone, see what you can cook, and shop for the dishe
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your Anthropic API key
+cp .env.example .env.local   # then add your Anthropic API key (and optionally a scan passcode)
 npm run dev
 ```
 
@@ -45,4 +45,4 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 - Data lives in the browser on one device. There are no accounts and nothing syncs between devices yet.
 - The dish catalog is a fixed list of about 30 dishes in code.
 - Stock is in/out per ingredient; amounts are notes and are not used when matching recipes.
-- `/api/scan` has no sign-in or rate limit, so add one before deploying publicly: anyone who finds the URL can spend your API credit.
+- There are no accounts. `/api/scan` is guarded by one shared passcode (`SCAN_PASSCODE`), which each device asks for once and then remembers. In production, scanning stays off until it is set. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes.

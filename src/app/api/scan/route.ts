@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { INGREDIENTS, isIngredientId, resolveIngredient } from "@/lib/ingredients";
-import { ScanRequestSchema, ScanResultSchema, type ScanResult } from "@/lib/scan";
+import { checkPasscode } from "@/lib/passcode";
+import { PASSCODE_HEADER, ScanRequestSchema, ScanResultSchema, type ScanResult } from "@/lib/scan";
 
 export const maxDuration = 60;
 
@@ -23,6 +24,15 @@ const fail = (status: number, error: string) => Response.json({ error }, { statu
 export async function POST(request: Request) {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     return fail(503, "Photo scanning is not set up yet: the server has no ANTHROPIC_API_KEY. You can still add items by hand.");
+  }
+
+  switch (checkPasscode(request.headers.get(PASSCODE_HEADER))) {
+    case "not-configured":
+      return fail(503, "Photo scanning is not set up yet: the server has no SCAN_PASSCODE. You can still add items by hand.");
+    case "missing":
+      return fail(401, "Enter the scan passcode to use photo scanning.");
+    case "wrong":
+      return fail(401, "That passcode is not right. Check it and try again.");
   }
 
   const body = ScanRequestSchema.safeParse(await request.json().catch(() => null));

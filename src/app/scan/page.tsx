@@ -3,11 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { MAX_SCAN_IMAGES, type ScanRequest, type ScanResult } from "@/lib/scan";
+import { MAX_SCAN_IMAGES, PASSCODE_HEADER, type ScanRequest, type ScanResult } from "@/lib/scan";
 import { addToPantry, LOCATIONS, type Location } from "@/lib/store";
 
 type Photo = ScanRequest["images"][number] & { preview: string };
 type Found = { key: number; name: string; quantity: string; keep: boolean; unsure: boolean };
+
+/** Where this device remembers the scan passcode once it has worked. */
+const PASSCODE_KEY = "mypantry-scan-passcode";
 
 /** Shrink a camera photo to at most 1568px on its long edge and return it as a JPEG. */
 async function toPhoto(file: File): Promise<Photo> {
@@ -29,6 +32,8 @@ export default function ScanPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
+  const [passcode, setPasscode] = useState("");
+  const [askPasscode, setAskPasscode] = useState(false);
 
   async function pick(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -46,17 +51,24 @@ export default function ScanPage() {
   async function scan() {
     setBusy(true);
     setError("");
+    const code = passcode.trim() || window.localStorage.getItem(PASSCODE_KEY) || "";
     try {
       const response = await fetch("/api/scan", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(code && { [PASSCODE_HEADER]: code }) },
         body: JSON.stringify({ images: photos.map(({ mediaType, data }) => ({ mediaType, data })) } satisfies ScanRequest),
       });
       const body = (await response.json().catch(() => null)) as (ScanResult & { error?: string }) | null;
+      if (response.status === 401) {
+        window.localStorage.removeItem(PASSCODE_KEY);
+        setAskPasscode(true);
+      }
       if (!response.ok || !body?.items) {
         setError(body?.error ?? "The scan did not finish. Try again in a moment.");
         return;
       }
+      if (code) window.localStorage.setItem(PASSCODE_KEY, code);
+      setAskPasscode(false);
       setFound(
         body.items.map((item, key) => ({
           key,
@@ -118,8 +130,24 @@ export default function ScanPage() {
           </label>
         )}
 
+        {askPasscode && photos.length > 0 && !found && (
+          <div>
+            <label htmlFor="scan-passcode" className="mb-1 block text-sm font-medium">Scan passcode</label>
+            <input
+              id="scan-passcode"
+              type="password"
+              autoComplete="current-password"
+              className="field"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && passcode.trim() && !busy) scan(); }}
+            />
+            <p className="mt-1 text-xs text-stone-600">This device remembers it after the first scan that works.</p>
+          </div>
+        )}
+
         {photos.length > 0 && !found && (
-          <button className="btn-primary w-full" onClick={scan} disabled={busy}>
+          <button className="btn-primary w-full" onClick={scan} disabled={busy || (askPasscode && !passcode.trim())}>
             {busy ? "Looking at your photos…" : `Find items in ${photos.length} photo${photos.length === 1 ? "" : "s"}`}
           </button>
         )}
