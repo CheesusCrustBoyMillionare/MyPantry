@@ -24,7 +24,18 @@ describe("resolveIngredient", () => {
     ["Potatoes", "potato"],
     ["red peppers", "bell-pepper"],
     ["Chicken stock cubes", "stock"],
+    // Compound names resolve to the longer, more specific ingredient.
+    ["Light coconut milk", "coconut-milk"],
+    ["Chicken stock", "stock"],
+    ["Egg noodles", "noodles"],
+    // An excluded phrase does not hide a real ingredient elsewhere in the text.
+    ["Cream cheese and double cream", "cream"],
   ])("%s -> %s", (text, id) => expect(resolveIngredient(text)).toBe(id));
+
+  it.each(["Vanilla ice cream", "Ice cream cones", "Cream cheese", "Smooth peanut butter", "Tin of butter beans", "Tomato ketchup"])(
+    "does not match a compound food to the ingredient it contains: %s",
+    (text) => expect(resolveIngredient(text)).toBeNull(),
+  );
 
   it("returns null for things it does not know", () => {
     expect(resolveIngredient("dishwasher tablets")).toBeNull();

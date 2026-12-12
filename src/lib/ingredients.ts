@@ -99,11 +99,27 @@ const TERMS: Array<{ term: string; id: string }> = INGREDIENTS.flatMap((i) =>
 ).sort((a, b) => b.term.length - a.term.length);
 
 /**
+ * Foods whose names contain an ingredient word but are not that ingredient
+ * (and are not any other ingredient here). They are removed from the text
+ * before matching, so "vanilla ice cream" does not count as cream.
+ */
+const NOT_INGREDIENTS: string[] = [
+  "ice cream", // not cream
+  "cream cheese", // a spread, no good where recipes want melting cheese
+  "peanut butter", // not butter
+  "butter bean", // not butter
+  "tomato ketchup", // a condiment, not tomatoes
+].map(normalise);
+
+/**
  * Map free text to a known ingredient, or null. The longest matching term
  * wins, so "coconut milk" is not mistaken for "milk".
  */
 export function resolveIngredient(text: string): string | null {
-  const padded = ` ${normalise(text)} `;
+  let padded = ` ${normalise(text)} `;
+  for (const phrase of NOT_INGREDIENTS) {
+    while (padded.includes(` ${phrase} `)) padded = padded.replace(` ${phrase} `, " ");
+  }
   if (padded.trim() === "") return null;
   return TERMS.find(({ term }) => padded.includes(` ${term} `))?.id ?? null;
 }
