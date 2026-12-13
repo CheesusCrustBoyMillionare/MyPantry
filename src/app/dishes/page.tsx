@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { DISHES } from "@/lib/dishes";
 import { ingredientName } from "@/lib/ingredients";
+import { matchesSearch } from "@/lib/search";
 import { setPreference, useAppState } from "@/lib/store";
 
 const FILTERS = ["All", "Liked", "Not rated"] as const;
@@ -11,15 +12,36 @@ const FILTERS = ["All", "Liked", "Not rated"] as const;
 export default function DishesPage() {
   const { prefs } = useAppState();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const [search, setSearch] = useState("");
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
-  const shown = DISHES.filter((d) => (filter === "All" ? true : filter === "Liked" ? prefs[d.id] === "like" : !prefs[d.id]));
+  const shown = DISHES.filter(
+    (d) => (filter === "All" ? true : filter === "Liked" ? prefs[d.id] === "like" : !prefs[d.id]) && matchesSearch(d, search),
+  );
 
   return (
     <>
       <PageHeader title="Dishes">
         Mark what you like and don&apos;t like. Shopping suggestions aim for your likes; dislikes are never suggested. {likedCount} liked so far.
       </PageHeader>
+
+      <div className="relative mb-3">
+        <input
+          type="text"
+          enterKeyHint="search"
+          autoComplete="off"
+          aria-label="Search dishes"
+          placeholder="Search dishes or ingredients"
+          className="field pr-10"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        {search && (
+          <button aria-label="Clear search" className="absolute top-1/2 right-1 h-9 w-9 -translate-y-1/2 rounded-full text-stone-500 hover:bg-stone-100" onClick={() => setSearch("")}>
+            ✕
+          </button>
+        )}
+      </div>
 
       <div role="group" aria-label="Filter dishes" className="mb-4 flex gap-2">
         {FILTERS.map((f) => (
@@ -29,7 +51,9 @@ export default function DishesPage() {
         ))}
       </div>
 
-      {shown.length === 0 && <p className="text-center text-sm text-stone-600">No dishes here yet.</p>}
+      {shown.length === 0 && (
+        <p className="text-center text-sm text-stone-600">{search.trim() ? `No dishes match "${search.trim()}".` : "No dishes here yet."}</p>
+      )}
       <ul className="space-y-3">
         {shown.map((dish) => {
           const pref = prefs[dish.id];
