@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
+import { VideoLink } from "@/components/VideoLink";
 import { cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom, whatCanIMake, type DishOption } from "@/lib/planner";
@@ -20,6 +21,9 @@ function DishCard({ option }: { option: DishOption }) {
           </h3>
           <p className="text-xs text-stone-500">{dish.minutes} min</p>
           <p className="mt-2 text-sm text-stone-700">{dish.method}</p>
+          <div className="mt-1">
+            <VideoLink dish={dish} />
+          </div>
           {missing.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <p className="text-sm font-medium text-amber-800">Missing: {missing.map(ingredientName).join(", ")}</p>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
 import { SwipeToRate } from "@/components/SwipeToRate";
+import { VideoLink } from "@/components/VideoLink";
 import { SET_SIZE } from "@/lib/discover";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
@@ -186,6 +187,7 @@ export default function DishesPage() {
                   <div>
                     <h3 className="mb-1 font-semibold">How to make it</h3>
                     <p className="text-stone-700">{dish.method}</p>
+                    <VideoLink dish={dish} />
                   </div>
                   {missing.length > 0 && (
                     <AddToShoppingButton
