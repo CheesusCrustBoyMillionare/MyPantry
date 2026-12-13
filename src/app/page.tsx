@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
 import { cookableDishes } from "@/lib/equipment";
@@ -35,7 +34,6 @@ function DishCard({ option }: { option: DishOption }) {
 
 export default function HomePage() {
   const { pantry, prefs, equipment } = useAppState();
-  const [asked, setAsked] = useState(false);
 
   const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment));
   const ready = options.filter((o) => o.missing.length === 0);
@@ -60,34 +58,26 @@ export default function HomePage() {
           </div>
         </div>
       ) : (
-        <>
-          <button className="btn-primary min-h-16 w-full text-lg" onClick={() => setAsked(true)}>
-            🍽️ I&apos;m hungry
-          </button>
-
-          {asked && (
-            <div className="mt-6 space-y-6">
-              <section aria-labelledby="ready-heading">
-                <h2 id="ready-heading" className="mb-2 text-lg font-semibold">You can make these now</h2>
-                {ready.length === 0 ? (
-                  <p className="card text-sm text-stone-600">
-                    Nothing matches what you have in stock yet. The dishes below are one item away, or{" "}
-                    <Link href="/shopping" className="font-semibold text-emerald-700 underline">plan a shopping trip</Link>.
-                  </p>
-                ) : (
-                  <ul className="space-y-3">{ready.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
-                )}
-              </section>
-
-              {close.length > 0 && (
-                <section aria-labelledby="close-heading">
-                  <h2 id="close-heading" className="mb-2 text-lg font-semibold">One item away</h2>
-                  <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
-                </section>
-              )}
-            </div>
+        <div className="space-y-6">
+          <section aria-labelledby="ready-heading">
+            <h2 id="ready-heading" className="mb-2 text-lg font-semibold">You can make these now</h2>
+            {ready.length === 0 ? (
+              <p className="card text-sm text-stone-600">
+                Nothing matches what you have in stock yet. The dishes below are one item away, or{" "}
+                <Link href="/shopping" className="font-semibold text-emerald-700 underline">plan a shopping trip</Link>.
+              </p>
+            ) : (
+              <ul className="space-y-3">{ready.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
+            )}
+          </section>
+  
+          {close.length > 0 && (
+            <section aria-labelledby="close-heading">
+              <h2 id="close-heading" className="mb-2 text-lg font-semibold">One item away</h2>
+              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
+            </section>
           )}
-        </>
+        </div>
       )}
     </>
   );
