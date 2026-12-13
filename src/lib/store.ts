@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { EQUIPMENT } from "./equipment";
+import { nextSet, type Pick } from "./discover";
+import { canCook, EQUIPMENT } from "./equipment";
 import { normalise, resolveIngredient } from "./ingredients";
 import type { Preference, Preferences } from "./planner";
 
@@ -27,10 +28,20 @@ export interface AppState {
   shopping: ShoppingItem[];
   /** Ids of the kitchen equipment owned, or null until the person has said (then all is assumed). */
   equipment: string[] | null;
+  /** The "For you" sets on the Dishes page, or null before the first one is made. */
+  discovery: Discovery | null;
+}
+
+export interface Discovery {
+  /** 1 for the first set, then counting up. */
+  round: number;
+  current: Pick[];
+  /** Every dish shown in an earlier set, so new sets bring new dishes. */
+  seen: string[];
 }
 
 const KEY = "mypantry.v1";
-const EMPTY: AppState = { pantry: [], prefs: {}, shopping: [], equipment: null };
+const EMPTY: AppState = { pantry: [], prefs: {}, shopping: [], equipment: null, discovery: null };
 
 let state: AppState = EMPTY;
 let loaded = false;
@@ -156,3 +167,22 @@ export const addEquipment = (ids: string[]) =>
     const owned = new Set([...(s.equipment ?? []), ...ids]);
     return { ...s, equipment: EQUIPMENT.map((e) => e.id).filter((id) => owned.has(id)) };
   });
+
+function makeSet(s: AppState, round: number, seen: string[]): Discovery {
+  const current = nextSet({ prefs: s.prefs, seen: new Set(seen), canMake: (d) => canCook(d, s.equipment), seed: Date.now() });
+  return { round, current, seen };
+}
+
+/** Make the first "For you" set if there isn't one yet. */
+export function startDiscovery() {
+  update((s) => (s.discovery ? s : { ...s, discovery: makeSet(s, 1, []) }));
+}
+
+/** Move on to the next set of 20, picked from what has been liked so far. */
+export function nextDiscoverySet() {
+  update((s) => {
+    const prev = s.discovery;
+    const seen = [...new Set([...(prev?.seen ?? []), ...(prev?.current.map((p) => p.id) ?? [])])];
+    return { ...s, discovery: makeSet(s, (prev?.round ?? 0) + 1, seen) };
+  });
+}

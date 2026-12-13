@@ -28,7 +28,7 @@ export const SAMPLE_SCANS: Record<Location, SampleItem[]> = {
     { name: "Tinned tuna", quantity: "2 tins" },
     { name: "Chickpeas", quantity: "1 tin" },
     { name: "Curry paste", quantity: "1 jar", unsure: true },
-    { name: "Chocolate biscuits", quantity: "1 pack" },
+    { name: "Digestive biscuits", quantity: "1 pack" },
   ],
   Fridge: [
     { name: "Eggs", quantity: "6" },

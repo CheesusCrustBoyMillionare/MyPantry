@@ -4,7 +4,7 @@ Scan your kitchen with your phone, see what you can cook, and shop for the dishe
 
 - **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
 - **Pantry** – what is in stock, editable by hand, plus the kitchen equipment you have. Dishes that need equipment you lack are left out of suggestions.
-- **Dishes** – mark dishes you like and dislike.
+- **Dishes** – mark dishes you like and dislike. "For you" shows them in sets of 20: the first is a broad mix of cuisines and kinds of meal, and each next set leans towards dishes like the ones you liked, plus a few wildcards.
 - **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, plus a tick-off list that moves bought items into the pantry.
 - **Hungry** – one button that shows what you can make right now, and what is one item away.
 
@@ -34,7 +34,8 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | Path | Purpose |
 | --- | --- |
 | `src/lib/ingredients.ts` | Known ingredients and the name matcher (`"Cherry tomatoes"` → `tomato`) |
-| `src/lib/dishes.ts` | The dish catalog: what each dish needs |
+| `src/lib/dishes.ts` | The dish catalog (about 120 dishes): what each dish needs, its cuisine and kind of meal |
+| `src/lib/discover.ts` | Picks each "For you" set of 20 from dish similarity and your likes |
 | `src/lib/equipment.ts` | Kitchen equipment, and what each dish needs to be cooked |
 | `src/lib/planner.ts` | What can be made now, and the shopping planner |
 | `src/lib/store.ts` | App state, saved in the browser's local storage |

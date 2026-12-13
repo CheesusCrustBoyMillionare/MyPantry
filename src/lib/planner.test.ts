@@ -3,7 +3,7 @@ import { DISHES, type Dish } from "./dishes";
 import { isIngredientId, resolveIngredient } from "./ingredients";
 import { planShopping, stockFrom, whatCanIMake } from "./planner";
 
-const dish = (id: string, needs: string[], minutes = 10): Dish => ({ id, name: id, emoji: "", minutes, needs, method: "" });
+const dish = (id: string, needs: string[], minutes = 10): Dish => ({ id, name: id, emoji: "", minutes, needs, method: "", cuisine: "British", kind: "Pasta" });
 
 describe("catalog", () => {
   it("only references known ingredients, with unique dish ids", () => {

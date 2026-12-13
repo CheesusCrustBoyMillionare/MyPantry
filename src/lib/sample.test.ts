@@ -20,7 +20,7 @@ describe("sample scans", () => {
       "Tinned tuna": "tuna",
       Chickpeas: "chickpeas",
       "Curry paste": "curry-paste",
-      "Chocolate biscuits": null,
+      "Digestive biscuits": null,
       Eggs: "egg",
       Milk: "milk",
       Butter: "butter",

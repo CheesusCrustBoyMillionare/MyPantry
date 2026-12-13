@@ -1,34 +1,52 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
+import { SET_SIZE } from "@/lib/discover";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
-import { setPreference, useAppState } from "@/lib/store";
+import { nextDiscoverySet, setPreference, startDiscovery, useAppState } from "@/lib/store";
 
-const FILTERS = ["All", "Liked", "Not rated"] as const;
+const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
+const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function DishesPage() {
-  const { pantry, prefs, equipment } = useAppState();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const { pantry, prefs, equipment, discovery } = useAppState();
+  const [filter, setFilter] = useState<(typeof FILTERS)[number]>("For you");
   const [search, setSearch] = useState("");
   // The dish whose recipe is showing; tapping a dish opens it, tapping again closes it.
   const [open, setOpen] = useState<string | null>(null);
   const stock = stockFrom(pantry.map((p) => p.name));
 
+  useEffect(() => startDiscovery(), []);
+
+  // A search looks through every dish, whichever filter is on.
+  const forYou = filter === "For you" && !search.trim();
+  const picks = new Map((discovery?.current ?? []).map((p) => [p.id, p]));
+  const setDishes = [...picks.keys()].map((id) => DISHES.find((d) => d.id === id)).filter((d) => d !== undefined);
+  const ratedInSet = setDishes.filter((d) => prefs[d.id]).length;
+
+  const showNextSet = () => {
+    nextDiscoverySet();
+    setOpen(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
-  const shown = DISHES.filter(
-    (d) => (filter === "All" ? true : filter === "Liked" ? prefs[d.id] === "like" : !prefs[d.id]) && matchesSearch(d, search),
-  );
+  const shown = forYou
+    ? setDishes
+    : DISHES.filter(
+        (d) => (filter === "Liked" ? prefs[d.id] === "like" : filter === "Not rated" ? !prefs[d.id] : true) && matchesSearch(d, search),
+      );
 
   return (
     <>
       <PageHeader title="Dishes">
-        Mark what you like and don&apos;t like. Shopping suggestions aim for your likes; dislikes are never suggested. {likedCount} liked so far.
+        Mark what you like and don&apos;t like. Each new set of {SET_SIZE} leans towards your likes, and shopping suggestions aim for them too; dislikes are never suggested. {likedCount} liked so far.
       </PageHeader>
 
       <div className="relative mb-3">
@@ -57,7 +75,22 @@ export default function DishesPage() {
         ))}
       </div>
 
-      {shown.length === 0 && (
+      {forYou && discovery && setDishes.length > 0 && (
+        <div className="mb-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
+          <p className="font-semibold">
+            Set {discovery.round} · {ratedInSet} of {setDishes.length} rated
+          </p>
+          <p className="mt-0.5">
+            {discovery.current.some((p) => p.because)
+              ? `Picked from what you liked, with a few wildcards. Rate these, then get the next ${SET_SIZE}.`
+              : `A mix of different dishes. Tap 👍 or 👎 on the ones you know, then get the next ${SET_SIZE}, picked from what you liked.`}
+          </p>
+        </div>
+      )}
+      {forYou && discovery && setDishes.length === 0 && (
+        <p className="card text-center text-sm text-stone-600">You&apos;ve rated every dish. See them under Liked, or rate them again under All.</p>
+      )}
+      {!forYou && shown.length === 0 && (
         <p className="text-center text-sm text-stone-600">{search.trim() ? `No dishes match "${search.trim()}".` : "No dishes here yet."}</p>
       )}
       <ul className="space-y-3">
@@ -79,8 +112,12 @@ export default function DishesPage() {
                   <span aria-hidden className="text-3xl">{dish.emoji}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{dish.name}</span>
-                    <span className="block text-xs text-stone-500">{dish.minutes} min · {dish.needs.map(ingredientName).join(", ")}</span>
+                    <span className="block text-xs text-stone-500">{dish.cuisine} · {dish.minutes} min · {dish.needs.map(ingredientName).join(", ")}</span>
                     {lacking.length > 0 && <span className="mt-0.5 block text-xs font-medium text-amber-800">Needs {describeMissing(lacking)}</span>}
+                    {forYou && picks.get(dish.id)?.because && (
+                      <span className="mt-0.5 block text-xs text-emerald-800">Because you liked {dishName(picks.get(dish.id)!.because!)}</span>
+                    )}
+                    {forYou && picks.get(dish.id)?.different && <span className="mt-0.5 block text-xs text-stone-500">Something different</span>}
                   </span>
                   <span aria-hidden className={`text-stone-400 transition-transform ${isOpen ? "rotate-180" : ""}`}>▾</span>
                 </button>
@@ -133,6 +170,11 @@ export default function DishesPage() {
           );
         })}
       </ul>
+      {forYou && setDishes.length > 0 && (
+        <button className="btn-primary mt-4 w-full" onClick={showNextSet}>
+          {ratedInSet === 0 ? `Skip to the next ${SET_SIZE}` : `Show me the next ${SET_SIZE}`}
+        </button>
+      )}
     </>
   );
 }

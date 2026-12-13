@@ -18,7 +18,8 @@ describe("matchesSearch", () => {
   });
 
   it("needs every word typed", () => {
-    expect(found("chicken coconut")).toEqual(["chicken-curry"]);
+    expect(found("chicken coconut")).toEqual(expect.arrayContaining(["chicken-curry", "green-curry"]));
+    expect(found("chicken peanut")).toEqual(["satay"]);
     expect(found("chicken pesto")).toEqual([]);
   });
 });
