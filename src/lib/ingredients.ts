@@ -131,6 +131,7 @@ const BY_ID = new Map(INGREDIENTS.map((i) => [i.id, i]));
 
 export const ingredientName = (id: string): string => BY_ID.get(id)?.name ?? id;
 export const isIngredientId = (id: string): boolean => BY_ID.has(id);
+export const ingredientCategory = (id: string): Category | undefined => BY_ID.get(id)?.category;
 
 /** Lowercase, letters only, crude singular: "Cherry Tomatoes!" -> "cherry tomato". */
 export function normalise(text: string): string {

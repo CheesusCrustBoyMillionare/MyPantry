@@ -32,6 +32,13 @@ export interface AppState {
   discovery: Discovery | null;
   /** Which Amazon store the shopping list links to; unset means the default. */
   amazonStore?: string;
+  /** Dishes marked as cooked, newest first. */
+  cooked?: CookedEntry[];
+}
+
+export interface CookedEntry {
+  dish: string;
+  at: number;
 }
 
 export interface Discovery {
@@ -143,16 +150,16 @@ export const setPreference = (dishId: string, pref: Preference) =>
 export const restorePreference = (dishId: string, pref: Preference | undefined) =>
   update((s) => ({ ...s, prefs: { ...s.prefs, [dishId]: pref } }));
 
-export function addToShopping(names: string[]) {
-  update((s) => {
-    const shopping = [...s.shopping];
-    for (const raw of names) {
-      const name = raw.trim();
-      if (name && !shopping.some((i) => sameItem(i.name, name))) shopping.push({ id: newId(), name, checked: false });
-    }
-    return { ...s, shopping };
-  });
+function withShopping(list: ShoppingItem[], names: string[]): ShoppingItem[] {
+  const shopping = [...list];
+  for (const raw of names) {
+    const name = raw.trim();
+    if (name && !shopping.some((i) => sameItem(i.name, name))) shopping.push({ id: newId(), name, checked: false });
+  }
+  return shopping;
 }
+
+export const addToShopping = (names: string[]) => update((s) => ({ ...s, shopping: withShopping(s.shopping, names) }));
 
 export const toggleShoppingItem = (id: string) =>
   update((s) => ({ ...s, shopping: s.shopping.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i)) }));
@@ -222,5 +229,38 @@ export function showFewerDiscovery() {
     };
   });
 }
+
+export interface Cooked {
+  dishId: string;
+  /** Ids of the pantry items that were used up. */
+  usedUp: string[];
+  /** Put the used-up items on the shopping list. */
+  restock: boolean;
+  /** How it was; this becomes the dish's like or dislike. */
+  rating: Preference | undefined;
+}
+
+/**
+ * "I cooked this": take what was used up out of the pantry (and onto the shopping list if
+ * asked), rate the dish, and remember when it was cooked. Returns a function that undoes it.
+ */
+export function cookDish({ dishId, usedUp, restock, rating }: Cooked): () => void {
+  if (!loaded) load();
+  const { pantry, shopping, prefs, cooked } = state;
+  update((s) => {
+    const gone = s.pantry.filter((p) => usedUp.includes(p.id));
+    return {
+      ...s,
+      pantry: s.pantry.filter((p) => !usedUp.includes(p.id)),
+      shopping: restock ? withShopping(s.shopping, gone.map((p) => p.name)) : s.shopping,
+      prefs: { ...s.prefs, [dishId]: rating },
+      cooked: [{ dish: dishId, at: Date.now() }, ...(s.cooked ?? [])].slice(0, 200),
+    };
+  });
+  return () => update((s) => ({ ...s, pantry, shopping, prefs, cooked }));
+}
+
+/** When a dish was last cooked, if it has been. */
+export const lastCooked = (s: AppState, dishId: string): number | undefined => s.cooked?.find((c) => c.dish === dishId)?.at;
 
 export const setAmazonStore = (id: string) => update((s) => ({ ...s, amazonStore: id }));

@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
+import { CookedButton } from "@/components/CookedButton";
 import { PageHeader } from "@/components/PageHeader";
 import { VideoLink } from "@/components/VideoLink";
+import { cookedWhen } from "@/lib/cooking";
 import { cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom, whatCanIMake, type DishOption } from "@/lib/planner";
-import { useAppState } from "@/lib/store";
+import { lastCooked, useAppState } from "@/lib/store";
 
-function DishCard({ option }: { option: DishOption }) {
+function DishCard({ option, cookedAt }: { option: DishOption; cookedAt?: number }) {
   const { dish, missing, liked } = option;
   return (
     <li className="card">
@@ -19,10 +21,13 @@ function DishCard({ option }: { option: DishOption }) {
           <h3 className="font-semibold">
             {dish.name} {liked && <span className="ml-1 inline-block whitespace-nowrap rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">You like this</span>}
           </h3>
-          <p className="text-xs text-stone-500">{dish.minutes} min</p>
+          <p className="text-xs text-stone-500">
+            {dish.minutes} min{cookedAt !== undefined && ` · Cooked ${cookedWhen(cookedAt)}`}
+          </p>
           <p className="mt-2 text-sm text-stone-700">{dish.method}</p>
-          <div className="mt-1">
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
             <VideoLink dish={dish} />
+            {missing.length === 0 && <CookedButton dish={dish} />}
           </div>
           {missing.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -37,7 +42,8 @@ function DishCard({ option }: { option: DishOption }) {
 }
 
 export default function HomePage() {
-  const { pantry, prefs, equipment } = useAppState();
+  const state = useAppState();
+  const { pantry, prefs, equipment } = state;
 
   const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment));
   const ready = options.filter((o) => o.missing.length === 0);
@@ -71,14 +77,14 @@ export default function HomePage() {
                 <Link href="/shopping" className="font-semibold text-emerald-700 underline">plan a shopping trip</Link>.
               </p>
             ) : (
-              <ul className="space-y-3">{ready.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
+              <ul className="space-y-3">{ready.map((o) => <DishCard key={o.dish.id} option={o} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
             )}
           </section>
   
           {close.length > 0 && (
             <section aria-labelledby="close-heading">
               <h2 id="close-heading" className="mb-2 text-lg font-semibold">One item away</h2>
-              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
+              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
             </section>
           )}
         </div>

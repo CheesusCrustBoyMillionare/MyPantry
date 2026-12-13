@@ -2,9 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
+import { CookedButton } from "@/components/CookedButton";
 import { PageHeader } from "@/components/PageHeader";
 import { SwipeToRate } from "@/components/SwipeToRate";
+import { showToast } from "@/components/Toaster";
 import { VideoLink } from "@/components/VideoLink";
+import { cookedWhen } from "@/lib/cooking";
 import { SET_SIZE } from "@/lib/discover";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
@@ -12,13 +15,14 @@ import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
 import type { Preference } from "@/lib/planner";
-import { restorePreference, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
+import { lastCooked, restorePreference, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
 
 const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function DishesPage() {
-  const { pantry, prefs, equipment, discovery } = useAppState();
+  const state = useAppState();
+  const { pantry, prefs, equipment, discovery } = state;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("For you");
   const [search, setSearch] = useState("");
   // The dish whose recipe is showing; tapping a dish opens it, tapping again closes it.
@@ -34,22 +38,13 @@ export default function DishesPage() {
   // In these views a dish leaves the list once it is rated, and can be swiped to rate.
   const hidesRated = forYou || filter === "Not rated";
 
-  // The last rating, so it can be undone for a few seconds.
-  const [lastRated, setLastRated] = useState<{ id: string; pref: Preference; before: Preference | undefined } | null>(null);
-  useEffect(() => {
-    if (!lastRated) return;
-    const t = setTimeout(() => setLastRated(null), 5000);
-    return () => clearTimeout(t);
-  }, [lastRated]);
-
+  // Where a rated dish leaves the list, the rating can be undone for a few seconds.
   const rate = (id: string, pref: Preference) => {
     const before = prefs[id];
     setPreference(id, pref);
-    if (hidesRated && before !== pref) setLastRated({ id, pref, before });
-  };
-  const undo = () => {
-    if (lastRated) restorePreference(lastRated.id, lastRated.before);
-    setLastRated(null);
+    if (hidesRated && before !== pref) {
+      showToast(`${pref === "like" ? "👍 Liked" : "👎 Disliked"} ${dishName(id)}`, () => restorePreference(id, before));
+    }
   };
 
   // Unrated dishes not on the list yet, which "Show more" can add.
@@ -192,6 +187,12 @@ export default function DishesPage() {
                     <p className="text-stone-700">{dish.method}</p>
                     <VideoLink dish={dish} />
                   </div>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <CookedButton dish={dish} />
+                    {lastCooked(state, dish.id) !== undefined && (
+                      <span className="text-xs text-stone-500">Last cooked {cookedWhen(lastCooked(state, dish.id)!)}</span>
+                    )}
+                  </div>
                   {missing.length > 0 && (
                     <AddToShoppingButton
                       names={missing.map(ingredientName)}
@@ -216,16 +217,6 @@ export default function DishesPage() {
               Show {SET_SIZE} more dishes
             </button>
           )}
-        </div>
-      )}
-      {lastRated && (
-        <div role="status" className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg">
-          <span>
-            {lastRated.pref === "like" ? "👍 Liked" : "👎 Disliked"} {dishName(lastRated.id)}
-          </span>
-          <button className="font-semibold text-emerald-300 underline" onClick={undo}>
-            Undo
-          </button>
         </div>
       )}
     </>
