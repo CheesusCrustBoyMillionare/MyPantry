@@ -24,10 +24,12 @@ export interface AppState {
   pantry: PantryItem[];
   prefs: Preferences;
   shopping: ShoppingItem[];
+  /** Ids of the kitchen equipment owned, or null until the person has said (then all is assumed). */
+  equipment: string[] | null;
 }
 
 const KEY = "mypantry.v1";
-const EMPTY: AppState = { pantry: [], prefs: {}, shopping: [] };
+const EMPTY: AppState = { pantry: [], prefs: {}, shopping: [], equipment: null };
 
 let state: AppState = EMPTY;
 let loaded = false;
@@ -138,3 +140,6 @@ export function moveCheckedToPantry() {
   addToPantry(bought.map((i) => ({ name: i.name })));
   update((s) => ({ ...s, shopping: s.shopping.filter((i) => !i.checked) }));
 }
+
+/** Record what kitchen equipment is owned. */
+export const setEquipment = (equipment: string[]) => update((s) => ({ ...s, equipment }));

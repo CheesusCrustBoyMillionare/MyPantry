@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom, whatCanIMake, type DishOption } from "@/lib/planner";
 import { addToShopping, useAppState } from "@/lib/store";
@@ -34,10 +35,10 @@ function DishCard({ option }: { option: DishOption }) {
 }
 
 export default function HomePage() {
-  const { pantry, prefs } = useAppState();
+  const { pantry, prefs, equipment } = useAppState();
   const [asked, setAsked] = useState(false);
 
-  const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs);
+  const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment));
   const ready = options.filter((o) => o.missing.length === 0);
   const close = options.filter((o) => o.missing.length === 1).slice(0, 5);
 

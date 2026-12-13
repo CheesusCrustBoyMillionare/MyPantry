@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { EquipmentPicker } from "@/components/EquipmentPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { INGREDIENTS, resolveIngredient } from "@/lib/ingredients";
 import { addToPantry, LOCATIONS, removePantryItem, updatePantryItem, useAppState, type Location } from "@/lib/store";
@@ -47,6 +48,8 @@ export default function PantryPage() {
           <Link href="/scan" className="btn-quiet">📷 Scan instead</Link>
         </div>
       </form>
+
+      <EquipmentPicker />
 
       {pantry.length === 0 ? (
         <p className="mt-6 text-center text-sm text-stone-600">Nothing in stock yet.</p>

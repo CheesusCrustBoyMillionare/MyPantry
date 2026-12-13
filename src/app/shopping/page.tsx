@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { DISHES } from "@/lib/dishes";
+import { canCook, cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { planShopping, stockFrom } from "@/lib/planner";
 import { addToShopping, moveCheckedToPantry, removeShoppingItem, toggleShoppingItem, useAppState } from "@/lib/store";
@@ -18,14 +19,15 @@ const SIZES = [
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function ShoppingPage() {
-  const { pantry, prefs, shopping } = useAppState();
+  const { pantry, prefs, shopping, equipment } = useAppState();
   const [max, setMax] = useState(10);
   const [manual, setManual] = useState("");
   // Suggestions start unticked; ticks are kept by ingredient so switching trip size keeps them.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
-  const plan = planShopping(stockFrom(pantry.map((p) => p.name)), prefs, max);
+  const plan = planShopping(stockFrom(pantry.map((p) => p.name)), prefs, max, cookableDishes(equipment));
+  const cantCook = DISHES.filter((d) => prefs[d.id] === "like" && !canCook(d, equipment));
   const checked = shopping.filter((i) => i.checked).length;
   const picked = plan.items.filter((i) => ticked.has(i.ingredientId));
   const allPicked = plan.items.length > 0 && picked.length === plan.items.length;
@@ -73,7 +75,9 @@ export default function ShoppingPage() {
             <p className="mt-3 text-sm text-stone-700">
               {plan.items.length === 0
                 ? plan.leftOut.length === 0
-                  ? `You can already make all ${likedCount} of your liked dishes. Nothing to buy.`
+                  ? cantCook.length > 0
+                    ? "You can already make every liked dish your equipment allows. Nothing to buy."
+                    : `You can already make all ${likedCount} of your liked dishes. Nothing to buy.`
                   : "No liked dish fits in a trip this small. Try a bigger trip."
                 : `Buy ${plan.items.length} item${plan.items.length === 1 ? "" : "s"} to add ${plan.unlocked.length} dish${plan.unlocked.length === 1 ? "" : "es"}: ${plan.alreadyMakeable.length + plan.unlocked.length} of your ${likedCount} liked dishes will be makeable.`}
             </p>
@@ -110,6 +114,12 @@ export default function ShoppingPage() {
                       : `Add ${picked.length} item${picked.length === 1 ? "" : "s"} to my list`}
                 </button>
               </>
+            )}
+            {cantCook.length > 0 && (
+              <p className="mt-3 text-xs text-stone-500">
+                Skipped for your equipment: {cantCook.map((d) => d.name).join(", ")}.{" "}
+                <Link href="/pantry" className="underline">Change equipment</Link>
+              </p>
             )}
             {plan.leftOut.length > 0 && plan.items.length > 0 && (
               <p className="mt-3 text-xs text-stone-500">Not in this trip: {plan.leftOut.map((d) => d.name).join(", ")}.</p>

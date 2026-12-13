@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { DISHES } from "@/lib/dishes";
+import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
@@ -11,7 +12,7 @@ import { addToShopping, setPreference, useAppState } from "@/lib/store";
 const FILTERS = ["All", "Liked", "Not rated"] as const;
 
 export default function DishesPage() {
-  const { pantry, prefs } = useAppState();
+  const { pantry, prefs, equipment } = useAppState();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
   const [search, setSearch] = useState("");
   // The dish whose recipe is showing; tapping a dish opens it, tapping again closes it.
@@ -63,6 +64,8 @@ export default function DishesPage() {
           const pref = prefs[dish.id];
           const isOpen = open === dish.id;
           const missing = dish.needs.filter((id) => !stock.has(id));
+          const lacking = missingEquipment(dish, equipment);
+          const needsKit = EQUIPMENT_NEEDED[dish.id] ?? [];
           return (
             <li key={dish.id} className="card">
               <div className="flex items-center gap-3">
@@ -76,6 +79,7 @@ export default function DishesPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{dish.name}</span>
                     <span className="block text-xs text-stone-500">{dish.minutes} min · {dish.needs.map(ingredientName).join(", ")}</span>
+                    {lacking.length > 0 && <span className="mt-0.5 block text-xs font-medium text-amber-800">Needs {describeMissing(lacking)}</span>}
                   </span>
                   <span aria-hidden className={`text-stone-400 transition-transform ${isOpen ? "rotate-180" : ""}`}>▾</span>
                 </button>
@@ -101,6 +105,12 @@ export default function DishesPage() {
                       ))}
                     </ul>
                   </div>
+                  {needsKit.length > 0 && (
+                    <p className="text-stone-600">
+                      <span className="font-semibold text-stone-800">Equipment:</span>{" "}
+                      {needsKit.map((anyOf) => anyOf.map(equipmentName).join(" or ")).join(", ")}
+                    </p>
+                  )}
                   {dish.optional && dish.optional.length > 0 && (
                     <p className="text-stone-600">
                       <span className="font-semibold text-stone-800">Nice to add:</span> {dish.optional.map(ingredientName).join(", ")}
