@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EQUIPMENT } from "./equipment";
 
 /** Shapes shared by the scan page and the /api/scan route. */
 
@@ -33,6 +34,15 @@ export const ScanResultSchema = z.object({
       confidence: z.enum(["high", "medium", "low"]),
     }),
   ),
+  equipment: z
+    .array(
+      z.object({
+        id: z.enum(EQUIPMENT.map((e) => e.id) as [string, ...string[]]).describe("The id from the known equipment list."),
+        confidence: z.enum(["high", "medium", "low"]),
+      }),
+    )
+    .describe("Kitchen equipment visible in the photos, one entry per kind."),
 });
 export type ScanResult = z.infer<typeof ScanResultSchema>;
 export type ScannedItem = ScanResult["items"][number];
+export type ScannedEquipment = ScanResult["equipment"][number];

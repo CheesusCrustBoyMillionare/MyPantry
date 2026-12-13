@@ -7,6 +7,14 @@ import type { Location } from "./store";
  */
 export type SampleItem = { name: string; quantity: string; unsure?: boolean };
 
+/** Equipment the sample scans "spot", by place. */
+export const SAMPLE_EQUIPMENT: Record<Location, string[]> = {
+  // Enough that a tester who only uses samples can still cook most dishes.
+  Cupboard: ["hob", "oven", "saucepan", "frying-pan"],
+  Fridge: ["microwave", "kettle"],
+  Freezer: [],
+};
+
 export const SAMPLE_SCANS: Record<Location, SampleItem[]> = {
   Cupboard: [
     { name: "Spaghetti", quantity: "2 packs" },

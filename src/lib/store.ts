@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { EQUIPMENT } from "./equipment";
 import { normalise, resolveIngredient } from "./ingredients";
 import type { Preference, Preferences } from "./planner";
 
@@ -143,3 +144,10 @@ export function moveCheckedToPantry() {
 
 /** Record what kitchen equipment is owned. */
 export const setEquipment = (equipment: string[]) => update((s) => ({ ...s, equipment }));
+
+/** Add equipment to what is owned (from a scan), keeping what was already there. */
+export const addEquipment = (ids: string[]) =>
+  update((s) => {
+    const owned = new Set([...(s.equipment ?? []), ...ids]);
+    return { ...s, equipment: EQUIPMENT.map((e) => e.id).filter((id) => owned.has(id)) };
+  });

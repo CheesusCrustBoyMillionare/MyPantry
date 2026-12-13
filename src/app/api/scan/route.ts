@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { EQUIPMENT } from "@/lib/equipment";
 import { INGREDIENTS, isIngredientId, resolveIngredient } from "@/lib/ingredients";
 import { checkPasscode } from "@/lib/passcode";
 import { PASSCODE_HEADER, ScanRequestSchema, ScanResultSchema, type ScanResult } from "@/lib/scan";
@@ -8,18 +9,35 @@ export const maxDuration = 60;
 
 const MODEL = "claude-opus-5-5";
 
-const SYSTEM = `You identify food in photos of a home kitchen: cupboards, pantry shelves, fridges and freezers.
+const SYSTEM = `You identify food and kitchen equipment in photos of a home kitchen: cupboards, pantry shelves, fridges, freezers and worktops.
 
 List every distinct food or drink item you can see that someone could cook or eat. Read labels where they are legible. One entry per kind of item, not per unit: six eggs is one entry with quantity "6".
 
 For each item, pick the matching id from the known ingredient list below when one fits; the app uses these ids to work out which dishes can be made. Match generously on kind (any dried pasta shape is "pasta", any cooking oil is "oil") but not on flavour or form: stock cubes are not chicken, and tomato ketchup is not tinned tomatoes. Use null when nothing fits; unmatched items are still useful to list.
 
-Only list what is visible. Mark confidence "low" when you are inferring from a partly hidden or blurry item rather than leaving it out, and skip anything that is not food (cleaning products, crockery, appliances). If the photos show no food at all, return an empty list.
+Only list what is visible. Mark confidence "low" when you are inferring from a partly hidden or blurry item rather than leaving it out, and leave anything that is not food out of the food list (cleaning products, crockery, appliances). If the photos show no food at all, return an empty food list.
+
+Separately, list the kitchen equipment you can see, using only ids from the known equipment list below: appliances such as a microwave, kettle or air fryer, and cookware such as saucepans, frying pans or baking trays. One entry per kind. Only list equipment that is actually visible: a cupboard of food usually shows none, so an empty list is normal. Mark confidence "low" when it is partly hidden or could be something else (a toaster oven could be an oven).
 
 Known ingredients (id: name):
-${INGREDIENTS.map((i) => `${i.id}: ${i.name}`).join("\n")}`;
+${INGREDIENTS.map((i) => `${i.id}: ${i.name}`).join("\n")}
+
+Known equipment (id: name):
+${EQUIPMENT.map((e) => `${e.id}: ${e.name}`).join("\n")}`;
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+const RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/** One entry per kind of equipment, keeping the most confident sighting. */
+function mostConfidentEach(seen: ScanResult["equipment"]): ScanResult["equipment"] {
+  const best = new Map<string, ScanResult["equipment"][number]>();
+  for (const e of seen) {
+    const kept = best.get(e.id);
+    if (!kept || RANK[e.confidence] < RANK[kept.confidence]) best.set(e.id, e);
+  }
+  return [...best.values()];
+}
 
 export async function POST(request: Request) {
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
@@ -56,7 +74,7 @@ export async function POST(request: Request) {
               type: "image" as const,
               source: { type: "base64" as const, media_type: image.mediaType, data: image.data },
             })),
-            { type: "text" as const, text: "List the food items in these photos." },
+            { type: "text" as const, text: "List the food items and kitchen equipment in these photos." },
           ],
         },
       ],
@@ -73,6 +91,7 @@ export async function POST(request: Request) {
         ingredientId:
           item.ingredientId && isIngredientId(item.ingredientId) ? item.ingredientId : resolveIngredient(item.name),
       })),
+      equipment: mostConfidentEach(message.parsed_output.equipment),
     };
     return Response.json(result);
   } catch (error) {

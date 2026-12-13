@@ -3,12 +3,14 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { equipmentName } from "@/lib/equipment";
 import { MAX_SCAN_IMAGES, PASSCODE_HEADER, type ScanRequest, type ScanResult } from "@/lib/scan";
-import { SAMPLE_SCANS } from "@/lib/sample";
-import { addToPantry, LOCATIONS, type Location } from "@/lib/store";
+import { SAMPLE_EQUIPMENT, SAMPLE_SCANS } from "@/lib/sample";
+import { addEquipment, addToPantry, LOCATIONS, useAppState, type Location } from "@/lib/store";
 
 type Photo = ScanRequest["images"][number] & { preview: string };
 type Found = { key: number; name: string; quantity: string; keep: boolean; unsure: boolean };
+type Kit = { id: string; keep: boolean; unsure: boolean };
 
 /** Where this device remembers the scan passcode once it has worked. */
 const PASSCODE_KEY = "mypantry-scan-passcode";
@@ -33,6 +35,8 @@ export default function ScanPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [found, setFound] = useState<Found[] | null>(null);
+  const [kit, setKit] = useState<Kit[]>([]);
+  const { equipment } = useAppState();
   const [passcode, setPasscode] = useState("");
   const [askPasscode, setAskPasscode] = useState(false);
 
@@ -70,6 +74,7 @@ export default function ScanPage() {
       }
       if (code) window.localStorage.setItem(PASSCODE_KEY, code);
       setAskPasscode(false);
+      setKit((body.equipment ?? []).map((e) => ({ id: e.id, keep: e.confidence !== "low", unsure: e.confidence === "low" })));
       setFound(
         body.items.map((item, key) => ({
           key,
@@ -90,19 +95,33 @@ export default function ScanPage() {
   function trySample() {
     setError("");
     setFound(SAMPLE_SCANS[location].map((item, key) => ({ key, ...item, keep: !item.unsure, unsure: !!item.unsure })));
+    setKit(SAMPLE_EQUIPMENT[location].map((id) => ({ id, keep: true, unsure: false })));
   }
 
   const edit = (key: number, patch: Partial<Found>) => setFound((items) => items!.map((i) => (i.key === key ? { ...i, ...patch } : i)));
   const keeping = found?.filter((i) => i.keep && i.name.trim()) ?? [];
 
+  // Equipment already in the list needs no review; the rest is ticked to add it.
+  const owned = equipment ?? [];
+  const newKit = kit.filter((k) => !owned.includes(k.id));
+  const ownedKit = kit.filter((k) => owned.includes(k.id));
+  const keepingKit = newKit.filter((k) => k.keep);
+  const tickKit = (id: string, keep: boolean) => setKit((list) => list.map((k) => (k.id === id ? { ...k, keep } : k)));
+
+  const saveParts = [
+    keeping.length > 0 && `${keeping.length} item${keeping.length === 1 ? "" : "s"} to ${location.toLowerCase()}`,
+    keepingKit.length > 0 && `${keepingKit.length} to kitchen equipment`,
+  ].filter(Boolean);
+
   function save() {
-    addToPantry(keeping.map((i) => ({ name: i.name, quantity: i.quantity, location })));
+    if (keeping.length > 0) addToPantry(keeping.map((i) => ({ name: i.name, quantity: i.quantity, location })));
+    if (keepingKit.length > 0) addEquipment(keepingKit.map((k) => k.id));
     router.push("/pantry");
   }
 
   return (
     <>
-      <PageHeader title="Scan">Photograph a shelf, cupboard or fridge and review what the app finds before it is added.</PageHeader>
+      <PageHeader title="Scan">Photograph a shelf, cupboard, fridge or worktop and review the food and kitchen equipment the app finds before it is added.</PageHeader>
 
       <div className="card space-y-4">
         <div>
@@ -169,29 +188,68 @@ export default function ScanPage() {
       </div>
 
       {found && (
-        <section className="mt-6" aria-labelledby="found-heading">
-          <h2 id="found-heading" className="mb-2 text-lg font-semibold">
-            {found.length === 0 ? "No food found" : `Found ${found.length} item${found.length === 1 ? "" : "s"}`}
-          </h2>
-          {found.length === 0 ? (
-            <p className="card text-sm text-stone-600">Nothing recognisable in those photos. Try a closer, brighter shot with labels facing the camera.</p>
+        <section className="mt-6 space-y-6" aria-label="What the scan found">
+          {found.length === 0 && kit.length === 0 ? (
+            <div>
+              <h2 className="mb-2 text-lg font-semibold">Nothing found</h2>
+              <p className="card text-sm text-stone-600">Nothing recognisable in those photos. Try a closer, brighter shot with labels facing the camera.</p>
+            </div>
           ) : (
             <>
-              <p className="mb-2 text-sm text-stone-600">Untick anything that is wrong and fix names or amounts. Unsure items start unticked.</p>
-              <ul className="card divide-y divide-stone-100 p-0">
-                {found.map((item) => (
-                  <li key={item.key} className="flex items-center gap-2 px-4 py-2">
-                    <input type="checkbox" aria-label={`Add ${item.name}`} className="h-5 w-5 shrink-0 accent-emerald-700" checked={item.keep} onChange={(e) => edit(item.key, { keep: e.target.checked })} />
-                    <div className="min-w-0 flex-1">
-                      <input aria-label="Item name" className="field min-h-9 text-sm" value={item.name} onChange={(e) => edit(item.key, { name: e.target.value })} />
-                      {item.unsure && <p className="mt-0.5 text-xs text-amber-800">Not sure about this one</p>}
-                    </div>
-                    <input aria-label={`Amount of ${item.name}`} className="field min-h-9 w-24 text-sm" placeholder="Amount" value={item.quantity} onChange={(e) => edit(item.key, { quantity: e.target.value })} />
-                  </li>
-                ))}
-              </ul>
-              <button className="btn-primary mt-3 w-full" disabled={keeping.length === 0} onClick={save}>
-                Add {keeping.length} item{keeping.length === 1 ? "" : "s"} to {location.toLowerCase()}
+              <div>
+                <h2 className="mb-2 text-lg font-semibold">
+                  {found.length === 0 ? "No food found" : `Found ${found.length} item${found.length === 1 ? "" : "s"}`}
+                </h2>
+                {found.length > 0 && (
+                  <>
+                    <p className="mb-2 text-sm text-stone-600">Untick anything that is wrong and fix names or amounts. Unsure items start unticked.</p>
+                    <ul className="card divide-y divide-stone-100 p-0">
+                      {found.map((item) => (
+                        <li key={item.key} className="flex items-center gap-2 px-4 py-2">
+                          <input type="checkbox" aria-label={`Add ${item.name}`} className="h-5 w-5 shrink-0 accent-emerald-700" checked={item.keep} onChange={(e) => edit(item.key, { keep: e.target.checked })} />
+                          <div className="min-w-0 flex-1">
+                            <input aria-label="Item name" className="field min-h-9 text-sm" value={item.name} onChange={(e) => edit(item.key, { name: e.target.value })} />
+                            {item.unsure && <p className="mt-0.5 text-xs text-amber-800">Not sure about this one</p>}
+                          </div>
+                          <input aria-label={`Amount of ${item.name}`} className="field min-h-9 w-24 text-sm" placeholder="Amount" value={item.quantity} onChange={(e) => edit(item.key, { quantity: e.target.value })} />
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+
+              {kit.length > 0 && (
+                <div>
+                  <h2 className="mb-2 text-lg font-semibold">Kitchen equipment spotted</h2>
+                  {newKit.length > 0 && (
+                    <ul className="card divide-y divide-stone-100 p-0">
+                      {newKit.map((k) => (
+                        <li key={k.id}>
+                          <label className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2">
+                            <input type="checkbox" className="h-5 w-5 shrink-0 accent-emerald-700" checked={k.keep} onChange={(e) => tickKit(k.id, e.target.checked)} />
+                            <span>
+                              <span className="block">{equipmentName(k.id)}</span>
+                              {k.unsure && <span className="block text-xs text-amber-800">Not sure about this one</span>}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {ownedKit.length > 0 && (
+                    <p className="mt-2 text-sm text-stone-600">Already in your list: {ownedKit.map((k) => equipmentName(k.id)).join(", ")}.</p>
+                  )}
+                  {equipment === null && keepingKit.length > 0 && (
+                    <p className="mt-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+                      This starts your equipment list. After that, dishes needing equipment you haven&apos;t ticked are left out, so check the list on the Pantry page.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              <button className="btn-primary w-full" disabled={saveParts.length === 0} onClick={save}>
+                {saveParts.length === 0 ? "Tick what you want to add" : `Add ${saveParts.join(" and ")}`}
               </button>
             </>
           )}
