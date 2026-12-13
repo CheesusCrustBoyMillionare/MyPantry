@@ -41,6 +41,8 @@ export interface Discovery {
   current: Pick[];
   /** Every dish shown in an earlier set, so new sets bring new dishes. */
   seen: string[];
+  /** How many dishes each "Show more" added, oldest first; the last lot sits at the end of `current`. */
+  batches?: number[];
 }
 
 const KEY = "mypantry.v1";
@@ -200,7 +202,24 @@ export function showMoreDiscovery() {
     const kept = prev.current.filter((p) => !s.prefs[p.id]);
     const seen = [...new Set([...prev.seen, ...prev.current.map((p) => p.id)])];
     const more = pickMore(s, seen, kept.map((p) => p.id));
-    return { ...s, discovery: { round: prev.round + 1, current: [...kept, ...more], seen } };
+    const batches = more.length > 0 ? [...(prev.batches ?? []), more.length] : (prev.batches ?? []);
+    return { ...s, discovery: { round: prev.round + 1, current: [...kept, ...more], seen, batches } };
+  });
+}
+
+/**
+ * Undo the last "Show more": take the dishes it added off the end of the list. They were
+ * never counted as seen, so they can come back later. Ratings given to them are kept.
+ */
+export function showFewerDiscovery() {
+  update((s) => {
+    const prev = s.discovery;
+    const last = prev?.batches?.at(-1);
+    if (!prev || !last) return s;
+    return {
+      ...s,
+      discovery: { ...prev, round: Math.max(1, prev.round - 1), current: prev.current.slice(0, -last), batches: prev.batches!.slice(0, -1) },
+    };
   });
 }
 

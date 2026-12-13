@@ -12,7 +12,7 @@ import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
 import type { Preference } from "@/lib/planner";
-import { restorePreference, setPreference, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
+import { restorePreference, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
 
 const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
@@ -54,6 +54,9 @@ export default function DishesPage() {
 
   // Unrated dishes not on the list yet, which "Show more" can add.
   const moreLeft = DISHES.some((d) => !prefs[d.id] && !picks.has(d.id));
+  // After "Show more", the last lot added can be taken off again.
+  const lastBatch = discovery?.batches?.at(-1) ?? 0;
+  const canShowFewer = lastBatch > 0;
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
   const shown = forYou
@@ -201,10 +204,19 @@ export default function DishesPage() {
           );
         })}
       </ul>
-      {forYou && discovery && moreLeft && (
-        <button className="btn-primary mt-4 w-full" onClick={showMoreDiscovery}>
-          Show {SET_SIZE} more dishes
-        </button>
+      {forYou && discovery && (moreLeft || canShowFewer) && (
+        <div className="mt-4 flex gap-2">
+          {canShowFewer && (
+            <button className="btn-quiet flex-1" onClick={showFewerDiscovery}>
+              Show {lastBatch} fewer dish{lastBatch === 1 ? "" : "es"}
+            </button>
+          )}
+          {moreLeft && (
+            <button className="btn-primary flex-1" onClick={showMoreDiscovery}>
+              Show {SET_SIZE} more dishes
+            </button>
+          )}
+        </div>
       )}
       {lastRated && (
         <div role="status" className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg">
