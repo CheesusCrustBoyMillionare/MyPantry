@@ -3,19 +3,52 @@ import { DISHES, type Dish } from "./dishes";
 export interface Equipment {
   id: string;
   name: string;
+  /** Other names people search for it by. */
+  aliases?: string[];
+  /** Recipes depend on it, so it is always shown and assumed owned until the person says otherwise. */
+  core?: boolean;
 }
 
-/** Kitchen equipment the app asks about: only what decides whether a dish can be made. */
+/** Kitchen equipment people can say they own. Only the core items decide which dishes can be made. */
 export const EQUIPMENT: Equipment[] = [
-  { id: "hob", name: "Hob or stove" },
-  { id: "oven", name: "Oven" },
-  { id: "grill", name: "Grill" },
-  { id: "microwave", name: "Microwave" },
-  { id: "toaster", name: "Toaster" },
-  { id: "blender", name: "Blender" },
+  { id: "hob", name: "Hob or stove", aliases: ["stove", "cooker", "cooktop", "burner", "range", "induction", "gas ring"], core: true },
+  { id: "oven", name: "Oven", aliases: ["cooker", "range", "fan oven"], core: true },
+  { id: "grill", name: "Grill", aliases: ["broiler", "salamander"], core: true },
+  { id: "microwave", name: "Microwave", core: true },
+  { id: "toaster", name: "Toaster", core: true },
+  { id: "blender", name: "Blender", aliases: ["hand blender", "stick blender", "immersion blender", "smoothie maker", "liquidiser"], core: true },
+  { id: "air-fryer", name: "Air fryer" },
+  { id: "slow-cooker", name: "Slow cooker", aliases: ["crock pot", "crockpot"] },
+  { id: "pressure-cooker", name: "Pressure cooker", aliases: ["instant pot", "multicooker", "multi cooker"] },
+  { id: "rice-cooker", name: "Rice cooker" },
+  { id: "food-processor", name: "Food processor", aliases: ["chopper", "magimix"] },
+  { id: "stand-mixer", name: "Stand mixer", aliases: ["kitchenaid", "kenwood chef"] },
+  { id: "hand-mixer", name: "Hand mixer", aliases: ["electric whisk", "whisk"] },
+  { id: "kettle", name: "Kettle" },
+  { id: "frying-pan", name: "Frying pan", aliases: ["skillet", "fry pan", "non stick pan"] },
+  { id: "saucepan", name: "Saucepan", aliases: ["pot", "pan", "stock pot"] },
+  { id: "wok", name: "Wok" },
+  { id: "casserole", name: "Casserole dish", aliases: ["dutch oven", "cast iron pot", "le creuset"] },
+  { id: "baking-tray", name: "Baking tray", aliases: ["baking sheet", "sheet pan", "roasting tin", "roasting pan", "tray"] },
+  { id: "cake-tin", name: "Cake tin", aliases: ["loaf tin", "muffin tin", "baking tin"] },
+  { id: "steamer", name: "Steamer", aliases: ["steaming basket"] },
+  { id: "sandwich-toaster", name: "Sandwich toaster", aliases: ["toastie maker", "panini press", "sandwich maker"] },
+  { id: "waffle-maker", name: "Waffle maker", aliases: ["waffle iron"] },
+  { id: "bread-maker", name: "Bread maker", aliases: ["bread machine"] },
+  { id: "barbecue", name: "Barbecue", aliases: ["bbq", "grill outdoor"] },
+  { id: "kitchen-scales", name: "Kitchen scales", aliases: ["scale", "weighing scales"] },
 ];
 
-export const ALL_EQUIPMENT = EQUIPMENT.map((e) => e.id);
+/** Equipment assumed owned until the person says otherwise. */
+export const CORE_EQUIPMENT = EQUIPMENT.filter((e) => e.core).map((e) => e.id);
+
+/** Equipment whose name or other names contain what was typed (case and spacing ignored). */
+export function searchEquipment(query: string): Equipment[] {
+  const clean = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const q = clean(query);
+  if (!q) return EQUIPMENT;
+  return EQUIPMENT.filter((e) => [e.name, ...(e.aliases ?? [])].some((n) => clean(n).includes(q)));
+}
 
 export const equipmentName = (id: string) => EQUIPMENT.find((e) => e.id === id)?.name ?? id;
 

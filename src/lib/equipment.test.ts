@@ -1,13 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { DISHES } from "./dishes";
-import { ALL_EQUIPMENT, EQUIPMENT_NEEDED, canCook, cookableDishes, describeMissing, missingEquipment } from "./equipment";
+import { CORE_EQUIPMENT, EQUIPMENT, EQUIPMENT_NEEDED, canCook, cookableDishes, describeMissing, missingEquipment, searchEquipment } from "./equipment";
 
 const dish = (id: string) => DISHES.find((d) => d.id === id)!;
 
 describe("equipment", () => {
-  it("says what every dish needs, using only known equipment", () => {
+  it("says what every dish needs, using only core equipment", () => {
     expect(Object.keys(EQUIPMENT_NEEDED).sort()).toEqual(DISHES.map((d) => d.id).sort());
-    for (const groups of Object.values(EQUIPMENT_NEEDED)) for (const id of groups.flat()) expect(ALL_EQUIPMENT).toContain(id);
+    for (const groups of Object.values(EQUIPMENT_NEEDED)) for (const id of groups.flat()) expect(CORE_EQUIPMENT).toContain(id);
+    expect(new Set(EQUIPMENT.map((e) => e.id)).size).toBe(EQUIPMENT.length);
+  });
+
+  it("finds equipment by name or another name", () => {
+    const ids = (q: string) => searchEquipment(q).map((e) => e.id);
+    expect(ids("")).toHaveLength(EQUIPMENT.length);
+    expect(ids("AIR")).toEqual(["air-fryer"]);
+    expect(ids("stove")).toEqual(["hob"]);
+    expect(ids("instant pot")).toEqual(["pressure-cooker"]);
+    expect(ids("dutch-oven")).toEqual(["casserole"]);
+    expect(ids("spaceship")).toEqual([]);
   });
 
   it("assumes everything until the kitchen is described", () => {
