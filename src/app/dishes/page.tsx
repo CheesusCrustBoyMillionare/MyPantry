@@ -73,7 +73,7 @@ export default function DishesPage() {
           enterKeyHint="search"
           autoComplete="off"
           aria-label="Search dishes"
-          placeholder="Search dishes or ingredients"
+          placeholder="Search dishes, ingredients or cuisines"
           className="field pr-10"
           value={search}
           onChange={(e) => setSearch(e.target.value)}

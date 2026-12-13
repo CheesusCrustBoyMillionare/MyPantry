@@ -17,6 +17,18 @@ describe("matchesSearch", () => {
     expect(found("pest")).toContain("pesto-pasta");
   });
 
+  it("matches cuisines and kinds of meal", () => {
+    const of = (ids: string[]) => ids.map((id) => DISHES.find((d) => d.id === id)!);
+    expect(of(found("Mexican")).every((d) => d.cuisine === "Mexican")).toBe(true);
+    expect(found("mexican")).toEqual(expect.arrayContaining(["tacos", "burritos", "guacamole"]));
+    expect(of(found("british")).every((d) => d.cuisine === "British")).toBe(true);
+    expect(found("Indian")).toEqual(expect.arrayContaining(["dal", "butter-chicken", "onion-bhajis"]));
+    expect(found("middle eastern")).toContain("falafel-wraps");
+    expect(of(found("dessert")).every((d) => d.kind === "Dessert")).toBe(true);
+    expect(found("indian chicken")).toEqual(expect.arrayContaining(["chicken-curry", "butter-chicken", "chicken-tikka"]));
+    expect(found("indian chicken")).not.toContain("dal");
+  });
+
   it("needs every word typed", () => {
     expect(found("chicken coconut")).toEqual(expect.arrayContaining(["chicken-curry", "green-curry"]));
     expect(found("chicken peanut")).toEqual(["satay"]);
