@@ -2,18 +2,17 @@
 
 import { useState } from "react";
 import { DISHES } from "@/lib/dishes";
-import { CORE_EQUIPMENT, cookableDishes, EQUIPMENT, searchEquipment } from "@/lib/equipment";
+import { cookableDishes, EQUIPMENT, searchEquipment } from "@/lib/equipment";
 import { setEquipment, useAppState } from "@/lib/store";
 
 /** Lets the person say which kitchen equipment they have; dishes that need something else are skipped. */
 export function EquipmentPicker() {
   const { equipment } = useAppState();
   const [search, setSearch] = useState("");
-  const have = equipment ?? CORE_EQUIPMENT;
+  const have = equipment ?? [];
   const blocked = DISHES.length - cookableDishes(equipment).length;
   const query = search.trim();
-  // With no search, show what recipes depend on plus anything else already owned.
-  const shown = query ? searchEquipment(query) : EQUIPMENT.filter((e) => e.core || have.includes(e.id));
+  const shown = searchEquipment(query);
 
   function toggle(id: string) {
     const next = have.includes(id) ? have.filter((e) => e !== id) : [...have, id];
@@ -25,7 +24,7 @@ export function EquipmentPicker() {
       <h2 id="equipment-heading" className="text-lg font-semibold">Kitchen equipment</h2>
       <p className="mt-1 text-sm text-stone-600">
         {equipment === null
-          ? "Tap anything you don't have. Until you do, the app assumes you have the ones below."
+          ? "Tick what you have. Until you do, the app assumes you can cook any dish."
           : blocked === 0
             ? "You can make every dish with this kitchen."
             : `${blocked} dish${blocked === 1 ? " needs" : "es need"} something you don't have, so ${blocked === 1 ? "it is" : "they are"} left out of suggestions.`}
@@ -69,7 +68,6 @@ export function EquipmentPicker() {
           })}
         </div>
       )}
-      {!query && <p className="mt-3 text-xs text-stone-500">Search to add more, like a slow cooker or wok. Only the hob, oven, grill, microwave, toaster and blender change which dishes you can make.</p>}
     </section>
   );
 }

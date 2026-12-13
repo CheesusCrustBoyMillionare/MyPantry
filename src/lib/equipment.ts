@@ -5,18 +5,16 @@ export interface Equipment {
   name: string;
   /** Other names people search for it by. */
   aliases?: string[];
-  /** Recipes depend on it, so it is always shown and assumed owned until the person says otherwise. */
-  core?: boolean;
 }
 
-/** Kitchen equipment people can say they own. Only the core items decide which dishes can be made. */
+/** Kitchen equipment people can say they own. Dishes say which of it they need in EQUIPMENT_NEEDED. */
 export const EQUIPMENT: Equipment[] = [
-  { id: "hob", name: "Hob or stove", aliases: ["stove", "cooker", "cooktop", "burner", "range", "induction", "gas ring"], core: true },
-  { id: "oven", name: "Oven", aliases: ["cooker", "range", "fan oven"], core: true },
-  { id: "grill", name: "Grill", aliases: ["broiler", "salamander"], core: true },
-  { id: "microwave", name: "Microwave", core: true },
-  { id: "toaster", name: "Toaster", core: true },
-  { id: "blender", name: "Blender", aliases: ["hand blender", "stick blender", "immersion blender", "smoothie maker", "liquidiser"], core: true },
+  { id: "hob", name: "Hob or stove", aliases: ["stove", "cooker", "cooktop", "burner", "range", "induction", "gas ring"] },
+  { id: "oven", name: "Oven", aliases: ["cooker", "range", "fan oven"] },
+  { id: "grill", name: "Grill", aliases: ["broiler", "salamander"] },
+  { id: "microwave", name: "Microwave" },
+  { id: "toaster", name: "Toaster" },
+  { id: "blender", name: "Blender", aliases: ["hand blender", "stick blender", "immersion blender", "smoothie maker", "liquidiser"] },
   { id: "air-fryer", name: "Air fryer" },
   { id: "slow-cooker", name: "Slow cooker", aliases: ["crock pot", "crockpot"] },
   { id: "pressure-cooker", name: "Pressure cooker", aliases: ["instant pot", "multicooker", "multi cooker"] },
@@ -37,10 +35,7 @@ export const EQUIPMENT: Equipment[] = [
   { id: "bread-maker", name: "Bread maker", aliases: ["bread machine"] },
   { id: "barbecue", name: "Barbecue", aliases: ["bbq", "grill outdoor"] },
   { id: "kitchen-scales", name: "Kitchen scales", aliases: ["scale", "weighing scales"] },
-];
-
-/** Equipment assumed owned until the person says otherwise. */
-export const CORE_EQUIPMENT = EQUIPMENT.filter((e) => e.core).map((e) => e.id);
+].sort((a, b) => a.name.localeCompare(b.name));
 
 /** Equipment whose name or other names contain what was typed (case and spacing ignored). */
 export function searchEquipment(query: string): Equipment[] {

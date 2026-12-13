@@ -1,13 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { DISHES } from "./dishes";
-import { CORE_EQUIPMENT, EQUIPMENT, EQUIPMENT_NEEDED, canCook, cookableDishes, describeMissing, missingEquipment, searchEquipment } from "./equipment";
+import { EQUIPMENT, EQUIPMENT_NEEDED, canCook, cookableDishes, describeMissing, missingEquipment, searchEquipment } from "./equipment";
 
 const dish = (id: string) => DISHES.find((d) => d.id === id)!;
 
 describe("equipment", () => {
-  it("says what every dish needs, using only core equipment", () => {
+  it("says what every dish needs, using only known equipment", () => {
     expect(Object.keys(EQUIPMENT_NEEDED).sort()).toEqual(DISHES.map((d) => d.id).sort());
-    for (const groups of Object.values(EQUIPMENT_NEEDED)) for (const id of groups.flat()) expect(CORE_EQUIPMENT).toContain(id);
+    const known = EQUIPMENT.map((e) => e.id);
+    for (const groups of Object.values(EQUIPMENT_NEEDED)) for (const id of groups.flat()) expect(known).toContain(id);
     expect(new Set(EQUIPMENT.map((e) => e.id)).size).toBe(EQUIPMENT.length);
   });
 
