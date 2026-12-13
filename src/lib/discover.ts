@@ -2,8 +2,8 @@ import { DISHES, type Dish } from "./dishes";
 import { INGREDIENTS } from "./ingredients";
 import type { Preferences } from "./planner";
 
-export const SET_SIZE = 20;
-/** How many of each personalised set are wildcards, so tastes can still widen. */
+export const SET_SIZE = 10;
+/** At most this many of each personalised set are wildcards (one in five), so tastes can still widen. */
 const WILDCARDS = 4;
 
 /** One dish in a suggested set, and why it was picked. */

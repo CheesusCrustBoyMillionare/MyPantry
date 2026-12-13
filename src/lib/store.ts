@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { nextSet, type Pick } from "./discover";
+import { nextSet, SET_SIZE, type Pick } from "./discover";
 import { canCook, EQUIPMENT } from "./equipment";
 import { normalise, resolveIngredient } from "./ingredients";
 import type { Preference, Preferences } from "./planner";
@@ -177,12 +177,16 @@ function makeSet(s: AppState, round: number, seen: string[]): Discovery {
   return { round, current, seen };
 }
 
-/** Make the first "For you" set if there isn't one yet. */
+/** Make the first "For you" set if there isn't one yet. A set saved when sets were bigger is cut down to size. */
 export function startDiscovery() {
-  update((s) => (s.discovery ? s : { ...s, discovery: makeSet(s, 1, []) }));
+  update((s) => {
+    if (!s.discovery) return { ...s, discovery: makeSet(s, 1, []) };
+    if (s.discovery.current.length <= SET_SIZE) return s;
+    return { ...s, discovery: { ...s.discovery, current: s.discovery.current.slice(0, SET_SIZE) } };
+  });
 }
 
-/** Move on to the next set of 20, picked from what has been liked so far. */
+/** Move on to the next set, picked from what has been liked so far. */
 export function nextDiscoverySet() {
   update((s) => {
     const prev = s.discovery;

@@ -16,8 +16,8 @@ describe("nextSet", () => {
   it("starts with a broad mix when nothing is liked yet", () => {
     const set = dishesOf(nextSet({ prefs: {} }).map((p) => p.id));
     expect(set).toHaveLength(SET_SIZE);
-    expect(new Set(set.map((d) => d.kind)).size).toBeGreaterThanOrEqual(10);
-    expect(new Set(set.map((d) => d.cuisine)).size).toBeGreaterThanOrEqual(12);
+    expect(new Set(set.map((d) => d.kind)).size).toBe(SET_SIZE);
+    expect(new Set(set.map((d) => d.cuisine)).size).toBeGreaterThanOrEqual(SET_SIZE - 1);
   });
 
   it("never repeats a dish within a set, and skips rated and already-shown dishes", () => {
@@ -32,7 +32,7 @@ describe("nextSet", () => {
     const prefs = { "chicken-curry": "like", "chickpea-curry": "like", "butter-chicken": "like" } as const;
     const set = nextSet({ prefs, seed: 3 });
     const forLikes = set.filter((p) => p.because);
-    expect(forLikes.length).toBeGreaterThanOrEqual(SET_SIZE - 4);
+    expect(forLikes.length).toBe(SET_SIZE - 2);
     expect(forLikes.every((p) => Object.keys(prefs).includes(p.because!))).toBe(true);
     // The closest matches come first: other Indian dishes and curries.
     const top = dishesOf(forLikes.slice(0, 4).map((p) => p.id));
