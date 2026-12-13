@@ -134,6 +134,10 @@ export const removePantryItem = (id: string) =>
 export const setPreference = (dishId: string, pref: Preference) =>
   update((s) => ({ ...s, prefs: { ...s.prefs, [dishId]: s.prefs[dishId] === pref ? undefined : pref } }));
 
+/** Put a dish's rating back to what it was, for Undo. */
+export const restorePreference = (dishId: string, pref: Preference | undefined) =>
+  update((s) => ({ ...s, prefs: { ...s.prefs, [dishId]: pref } }));
+
 export function addToShopping(names: string[]) {
   update((s) => {
     const shopping = [...s.shopping];

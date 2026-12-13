@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
+import { SwipeToRate } from "@/components/SwipeToRate";
 import { SET_SIZE } from "@/lib/discover";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
-import { nextDiscoverySet, setPreference, startDiscovery, useAppState } from "@/lib/store";
+import type { Preference } from "@/lib/planner";
+import { nextDiscoverySet, restorePreference, setPreference, startDiscovery, useAppState } from "@/lib/store";
 
 const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
@@ -29,16 +31,37 @@ export default function DishesPage() {
   const picks = new Map((discovery?.current ?? []).map((p) => [p.id, p]));
   const setDishes = [...picks.keys()].map((id) => DISHES.find((d) => d.id === id)).filter((d) => d !== undefined);
   const ratedInSet = setDishes.filter((d) => prefs[d.id]).length;
+  // In these views a dish leaves the list once it is rated, and can be swiped to rate.
+  const hidesRated = forYou || filter === "Not rated";
+
+  // The last rating, so it can be undone for a few seconds.
+  const [lastRated, setLastRated] = useState<{ id: string; pref: Preference; before: Preference | undefined } | null>(null);
+  useEffect(() => {
+    if (!lastRated) return;
+    const t = setTimeout(() => setLastRated(null), 5000);
+    return () => clearTimeout(t);
+  }, [lastRated]);
+
+  const rate = (id: string, pref: Preference) => {
+    const before = prefs[id];
+    setPreference(id, pref);
+    if (hidesRated && before !== pref) setLastRated({ id, pref, before });
+  };
+  const undo = () => {
+    if (lastRated) restorePreference(lastRated.id, lastRated.before);
+    setLastRated(null);
+  };
 
   const showNextSet = () => {
     nextDiscoverySet();
     setOpen(null);
+    setLastRated(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
   const shown = forYou
-    ? setDishes
+    ? setDishes.filter((d) => !prefs[d.id])
     : DISHES.filter(
         (d) => (filter === "Liked" ? prefs[d.id] === "like" : filter === "Not rated" ? !prefs[d.id] : true) && matchesSearch(d, search),
       );
@@ -80,11 +103,19 @@ export default function DishesPage() {
           <p className="font-semibold">
             Set {discovery.round} · {ratedInSet} of {setDishes.length} rated
           </p>
+          <p className="mt-0.5 hidden font-medium pointer-coarse:block">Swipe right to like 👍, left to dislike 👎.</p>
           <p className="mt-0.5">
             {discovery.current.some((p) => p.because)
               ? `Picked from what you liked, with a few wildcards. Rate these, then get the next ${SET_SIZE}.`
               : `A mix of different dishes. Tap 👍 or 👎 on the ones you know, then get the next ${SET_SIZE}, picked from what you liked.`}
           </p>
+        </div>
+      )}
+      {forYou && setDishes.length > 0 && shown.length === 0 && (
+        <div className="card text-center">
+          <p className="text-3xl" aria-hidden>🎉</p>
+          <p className="mt-1 font-semibold">You&apos;ve rated all {setDishes.length} in this set</p>
+          <p className="mt-1 text-sm text-stone-600">The next set is picked from what you liked.</p>
         </div>
       )}
       {forYou && discovery && setDishes.length === 0 && (
@@ -101,7 +132,7 @@ export default function DishesPage() {
           const lacking = missingEquipment(dish, equipment);
           const needsKit = EQUIPMENT_NEEDED[dish.id] ?? [];
           return (
-            <li key={dish.id} className="card">
+            <SwipeToRate key={dish.id} enabled={hidesRated} label={dish.name} onLike={() => rate(dish.id, "like")} onDislike={() => rate(dish.id, "dislike")}>
               <div className="flex items-center gap-3">
                 <button
                   aria-expanded={isOpen}
@@ -121,10 +152,10 @@ export default function DishesPage() {
                   </span>
                   <span aria-hidden className={`text-stone-400 transition-transform ${isOpen ? "rotate-180" : ""}`}>▾</span>
                 </button>
-                <button aria-label={`Like ${dish.name}`} aria-pressed={pref === "like"} onClick={() => setPreference(dish.id, "like")} className={`btn h-11 w-11 shrink-0 px-0 text-lg ${pref === "like" ? "bg-emerald-700" : "border border-stone-300 bg-white grayscale"}`}>
+                <button aria-label={`Like ${dish.name}`} aria-pressed={pref === "like"} onClick={() => rate(dish.id, "like")} className={`btn h-11 w-11 shrink-0 px-0 text-lg ${pref === "like" ? "bg-emerald-700" : "border border-stone-300 bg-white grayscale"}`}>
                   👍
                 </button>
-                <button aria-label={`Dislike ${dish.name}`} aria-pressed={pref === "dislike"} onClick={() => setPreference(dish.id, "dislike")} className={`btn h-11 w-11 shrink-0 px-0 text-lg ${pref === "dislike" ? "bg-red-700" : "border border-stone-300 bg-white grayscale"}`}>
+                <button aria-label={`Dislike ${dish.name}`} aria-pressed={pref === "dislike"} onClick={() => rate(dish.id, "dislike")} className={`btn h-11 w-11 shrink-0 px-0 text-lg ${pref === "dislike" ? "bg-red-700" : "border border-stone-300 bg-white grayscale"}`}>
                   👎
                 </button>
               </div>
@@ -166,7 +197,7 @@ export default function DishesPage() {
                   )}
                 </div>
               )}
-            </li>
+            </SwipeToRate>
           );
         })}
       </ul>
@@ -174,6 +205,16 @@ export default function DishesPage() {
         <button className="btn-primary mt-4 w-full" onClick={showNextSet}>
           {ratedInSet === 0 ? `Skip to the next ${SET_SIZE}` : `Show me the next ${SET_SIZE}`}
         </button>
+      )}
+      {lastRated && (
+        <div role="status" className="fixed inset-x-4 bottom-24 z-20 mx-auto flex max-w-md items-center justify-between gap-3 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg">
+          <span>
+            {lastRated.pref === "like" ? "👍 Liked" : "👎 Disliked"} {dishName(lastRated.id)}
+          </span>
+          <button className="font-semibold text-emerald-300 underline" onClick={undo}>
+            Undo
+          </button>
+        </div>
       )}
     </>
   );
