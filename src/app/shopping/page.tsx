@@ -3,11 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { AMAZON_STORES, amazonSearchUrl, amazonStore } from "@/lib/amazon";
 import { DISHES } from "@/lib/dishes";
 import { canCook, cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { planShopping, stockFrom } from "@/lib/planner";
-import { addToShopping, moveCheckedToPantry, removeShoppingItem, toggleShoppingItem, useAppState } from "@/lib/store";
+import { addToShopping, moveCheckedToPantry, removeShoppingItem, setAmazonStore, toggleShoppingItem, useAppState } from "@/lib/store";
 
 const SIZES = [
   { label: "5 items", max: 5 },
@@ -19,7 +20,7 @@ const SIZES = [
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function ShoppingPage() {
-  const { pantry, prefs, shopping, equipment } = useAppState();
+  const { pantry, prefs, shopping, equipment, amazonStore: storeId } = useAppState();
   const [max, setMax] = useState(10);
   const [manual, setManual] = useState("");
   // Suggestions start unticked; ticks are kept by ingredient so switching trip size keeps them.
@@ -31,6 +32,15 @@ export default function ShoppingPage() {
   const checked = shopping.filter((i) => i.checked).length;
   const picked = plan.items.filter((i) => ticked.has(i.ingredientId));
   const allPicked = plan.items.length > 0 && picked.length === plan.items.length;
+
+  // Going through the list on Amazon: which items have been opened there this visit.
+  const store = amazonStore(storeId);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  // Wait until the browser has followed the link: changing it first would open the next item instead.
+  const markOpened = (id: string) => setTimeout(() => setOpened((current) => new Set(current).add(id)), 0);
+  const toBuy = shopping.filter((i) => !i.checked);
+  const nextOnAmazon = toBuy.find((i) => !opened.has(i.id));
+  const openedCount = toBuy.filter((i) => opened.has(i.id)).length;
 
   function toggleSuggestion(id: string) {
     setTicked((current) => {
@@ -146,6 +156,18 @@ export default function ShoppingPage() {
                     <input type="checkbox" className="h-5 w-5 accent-emerald-700" checked={item.checked} onChange={() => toggleShoppingItem(item.id)} />
                     <span className={item.checked ? "text-stone-400 line-through" : ""}>{item.name}</span>
                   </label>
+                  {!item.checked && (
+                    <a
+                      href={amazonSearchUrl(item.name, store)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => markOpened(item.id)}
+                      className={`btn min-h-9 px-2 text-xs ${opened.has(item.id) ? "text-stone-400" : "text-stone-700 hover:bg-amber-50"}`}
+                    >
+                      {opened.has(item.id) ? "✓ Amazon" : "Amazon ↗"}
+                      <span className="sr-only">: find {item.name} on {store.name} (opens in a new tab)</span>
+                    </a>
+                  )}
                   <button aria-label={`Remove ${item.name}`} className="btn min-h-9 px-2 text-stone-500 hover:bg-stone-100 hover:text-red-700" onClick={() => removeShoppingItem(item.id)}>
                     ✕
                   </button>
@@ -155,6 +177,39 @@ export default function ShoppingPage() {
             <button className="btn-primary mt-3 w-full" disabled={checked === 0} onClick={moveCheckedToPantry}>
               {checked === 0 ? "Tick items as you buy them" : `Move ${checked} bought item${checked === 1 ? "" : "s"} to pantry`}
             </button>
+
+            {toBuy.length > 0 && (
+              <section className="card mt-4" aria-labelledby="amazon-heading">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 id="amazon-heading" className="font-semibold">Shop on Amazon</h3>
+                  <select aria-label="Amazon store" className="field min-h-9 w-auto py-1 text-sm" value={store.id} onChange={(e) => setAmazonStore(e.target.value)}>
+                    {AMAZON_STORES.map((s) => (
+                      <option key={s.id} value={s.id}>{s.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <p className="mt-1 text-sm text-stone-600">
+                  Opens {store.name.split(" ")[0]}&apos;s grocery search for each item in a new tab. Pick the one you want and add it to your {store.cart} there, then
+                  come back for the next. Tick items off here once they arrive.
+                </p>
+                {nextOnAmazon ? (
+                  <a
+                    href={amazonSearchUrl(nextOnAmazon.name, store)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => markOpened(nextOnAmazon.id)}
+                    className="btn mt-3 w-full bg-amber-400 text-stone-900 hover:bg-amber-500"
+                  >
+                    {openedCount === 0 ? "Start" : "Next"}: find {nextOnAmazon.name} ({openedCount + 1} of {toBuy.length}) ↗
+                  </a>
+                ) : (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                    <span>All {toBuy.length} items opened on Amazon. Check your {store.cart} there to finish.</span>
+                    <button className="font-semibold underline" onClick={() => setOpened(new Set())}>Start again</button>
+                  </div>
+                )}
+              </section>
+            )}
           </>
         )}
       </section>

@@ -30,6 +30,8 @@ export interface AppState {
   equipment: string[] | null;
   /** The "For you" sets on the Dishes page, or null before the first one is made. */
   discovery: Discovery | null;
+  /** Which Amazon store the shopping list links to; unset means the default. */
+  amazonStore?: string;
 }
 
 export interface Discovery {
@@ -201,3 +203,5 @@ export function showMoreDiscovery() {
     return { ...s, discovery: { round: prev.round + 1, current: [...kept, ...more], seen } };
   });
 }
+
+export const setAmazonStore = (id: string) => update((s) => ({ ...s, amazonStore: id }));

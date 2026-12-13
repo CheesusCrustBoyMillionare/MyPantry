@@ -5,7 +5,7 @@ Scan your kitchen with your phone, see what you can cook, and shop for the dishe
 - **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
 - **Pantry** – what is in stock, editable by hand, plus the kitchen equipment you have. Dishes that need equipment you lack are left out of suggestions.
 - **Dishes** – mark dishes you like and dislike. "For you" starts with 10: a broad mix of cuisines and kinds of meal. Rated dishes leave the list, and "Show 10 more" adds dishes like the ones you liked, plus a few wildcards.
-- **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, plus a tick-off list that moves bought items into the pantry.
+- **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, plus a tick-off list that moves bought items into the pantry. "Shop on Amazon" opens Amazon's grocery search for each item in turn (US, UK, Canada or Australia store), so you can add them to your Amazon cart.
 - **Hungry** – one button that shows what you can make right now, and what is one item away.
 
 ## Running it
@@ -35,6 +35,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | --- | --- |
 | `src/lib/ingredients.ts` | Known ingredients and the name matcher (`"Cherry tomatoes"` → `tomato`) |
 | `src/lib/dishes.ts` | The dish catalog (about 120 dishes): what each dish needs, its cuisine and kind of meal |
+| `src/lib/amazon.ts` | Amazon grocery search links for shopping-list items, using US food words on US-style stores |
 | `src/lib/discover.ts` | Picks the next 10 "For you" dishes from dish similarity and your likes |
 | `src/lib/equipment.ts` | Kitchen equipment, and what each dish needs to be cooked |
 | `src/lib/planner.ts` | What can be made now, and the shopping planner |
