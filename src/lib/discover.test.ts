@@ -62,6 +62,14 @@ describe("nextSet", () => {
     expect(nextSet({ prefs: everything })).toEqual([]);
   });
 
+  it("never picks a dish that is excluded, even once every dish has been seen", () => {
+    const onScreen = new Set(DISHES.slice(0, 30).map((d) => d.id));
+    const all = new Set(DISHES.map((d) => d.id));
+    const ids = nextSet({ prefs: {}, seen: all, exclude: onScreen }).map((p) => p.id);
+    expect(ids).toHaveLength(SET_SIZE);
+    expect(ids.filter((id) => onScreen.has(id))).toEqual([]);
+  });
+
   it("is repeatable for the same seed", () => {
     expect(nextSet({ prefs: {}, seed: 42 })).toEqual(nextSet({ prefs: {}, seed: 42 }));
   });

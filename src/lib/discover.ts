@@ -89,8 +89,8 @@ function varied(pool: Dish[], count: number, seed: number, already: Dish[] = [])
  * Dishes that can go in the next set: not yet rated, and not shown before unless
  * everything unrated has been shown. Dishes this kitchen can cook come first.
  */
-function candidates(prefs: Preferences, seen: ReadonlySet<string>, canMake: (d: Dish) => boolean, dishes: Dish[]) {
-  const unrated = dishes.filter((d) => !prefs[d.id]);
+function candidates(prefs: Preferences, seen: ReadonlySet<string>, exclude: ReadonlySet<string>, canMake: (d: Dish) => boolean, dishes: Dish[]) {
+  const unrated = dishes.filter((d) => !prefs[d.id] && !exclude.has(d.id));
   const fresh = unrated.filter((d) => !seen.has(d.id));
   const pool = fresh.length > 0 ? fresh : unrated;
   const cookable = pool.filter(canMake);
@@ -101,6 +101,8 @@ interface NextSetOptions {
   prefs: Preferences;
   /** Every dish shown in earlier sets. */
   seen?: ReadonlySet<string>;
+  /** Dishes that must not be picked at all, such as ones already on screen. */
+  exclude?: ReadonlySet<string>;
   canMake?: (d: Dish) => boolean;
   seed?: number;
   dishes?: Dish[];
@@ -112,8 +114,8 @@ interface NextSetOptions {
  * dishes most like them (and least like the dislikes), kept varied so one like does
  * not fill the set, plus a few wildcards from elsewhere.
  */
-export function nextSet({ prefs, seen = new Set(), canMake = () => true, seed = 1, dishes = DISHES }: NextSetOptions): Pick[] {
-  const pool = candidates(prefs, seen, canMake, dishes);
+export function nextSet({ prefs, seen = new Set(), exclude = new Set(), canMake = () => true, seed = 1, dishes = DISHES }: NextSetOptions): Pick[] {
+  const pool = candidates(prefs, seen, exclude, canMake, dishes);
   const liked = dishes.filter((d) => prefs[d.id] === "like");
   const disliked = dishes.filter((d) => prefs[d.id] === "dislike");
   const size = Math.min(SET_SIZE, pool.length);

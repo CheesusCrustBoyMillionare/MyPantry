@@ -11,7 +11,7 @@ import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
 import type { Preference } from "@/lib/planner";
-import { nextDiscoverySet, restorePreference, setPreference, startDiscovery, useAppState } from "@/lib/store";
+import { restorePreference, setPreference, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
 
 const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
@@ -30,7 +30,6 @@ export default function DishesPage() {
   const forYou = filter === "For you" && !search.trim();
   const picks = new Map((discovery?.current ?? []).map((p) => [p.id, p]));
   const setDishes = [...picks.keys()].map((id) => DISHES.find((d) => d.id === id)).filter((d) => d !== undefined);
-  const ratedInSet = setDishes.filter((d) => prefs[d.id]).length;
   // In these views a dish leaves the list once it is rated, and can be swiped to rate.
   const hidesRated = forYou || filter === "Not rated";
 
@@ -52,12 +51,8 @@ export default function DishesPage() {
     setLastRated(null);
   };
 
-  const showNextSet = () => {
-    nextDiscoverySet();
-    setOpen(null);
-    setLastRated(null);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  // Unrated dishes not on the list yet, which "Show more" can add.
+  const moreLeft = DISHES.some((d) => !prefs[d.id] && !picks.has(d.id));
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
   const shown = forYou
@@ -69,7 +64,7 @@ export default function DishesPage() {
   return (
     <>
       <PageHeader title="Dishes">
-        Mark what you like and don&apos;t like. Each new set of {SET_SIZE} leans towards your likes, and shopping suggestions aim for them too; dislikes are never suggested. {likedCount} liked so far.
+        Mark what you like and don&apos;t like. The For you list leans towards your likes, and shopping suggestions aim for them too; dislikes are never suggested. {likedCount} liked so far.
       </PageHeader>
 
       <div className="relative mb-3">
@@ -98,28 +93,31 @@ export default function DishesPage() {
         ))}
       </div>
 
-      {forYou && discovery && setDishes.length > 0 && (
+      {forYou && discovery && shown.length > 0 && (
         <div className="mb-3 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">
           <p className="font-semibold">
-            Set {discovery.round} · {ratedInSet} of {setDishes.length} rated
+            {shown.length} dish{shown.length === 1 ? "" : "es"} to rate · {likedCount} liked
           </p>
           <p className="mt-0.5 hidden font-medium pointer-coarse:block">Swipe right to like 👍, left to dislike 👎.</p>
           <p className="mt-0.5">
             {discovery.current.some((p) => p.because)
-              ? `Picked from what you liked, with a few wildcards. Rate these, then get the next ${SET_SIZE}.`
-              : `A mix of different dishes. Tap 👍 or 👎 on the ones you know, then get the next ${SET_SIZE}, picked from what you liked.`}
+              ? "Picked from what you liked, with a few wildcards. Rated dishes leave the list."
+              : `A mix of different dishes. Rate the ones you know; each time you show ${SET_SIZE} more, they are picked from what you liked.`}
           </p>
         </div>
       )}
-      {forYou && setDishes.length > 0 && shown.length === 0 && (
+      {forYou && discovery && shown.length === 0 && (
         <div className="card text-center">
           <p className="text-3xl" aria-hidden>🎉</p>
-          <p className="mt-1 font-semibold">You&apos;ve rated all {setDishes.length} in this set</p>
-          <p className="mt-1 text-sm text-stone-600">The next set is picked from what you liked.</p>
+          {moreLeft ? (
+            <>
+              <p className="mt-1 font-semibold">You&apos;ve rated everything on the list</p>
+              <p className="mt-1 text-sm text-stone-600">Show {SET_SIZE} more, picked from what you liked.</p>
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-stone-600">You&apos;ve rated every dish. See them under Liked, or rate them again under All.</p>
+          )}
         </div>
-      )}
-      {forYou && discovery && setDishes.length === 0 && (
-        <p className="card text-center text-sm text-stone-600">You&apos;ve rated every dish. See them under Liked, or rate them again under All.</p>
       )}
       {!forYou && shown.length === 0 && (
         <p className="text-center text-sm text-stone-600">{search.trim() ? `No dishes match "${search.trim()}".` : "No dishes here yet."}</p>
@@ -201,9 +199,9 @@ export default function DishesPage() {
           );
         })}
       </ul>
-      {forYou && setDishes.length > 0 && (
-        <button className="btn-primary mt-4 w-full" onClick={showNextSet}>
-          {ratedInSet === 0 ? `Skip to the next ${SET_SIZE}` : `Show me the next ${SET_SIZE}`}
+      {forYou && discovery && moreLeft && (
+        <button className="btn-primary mt-4 w-full" onClick={showMoreDiscovery}>
+          Show {SET_SIZE} more dishes
         </button>
       )}
       {lastRated && (

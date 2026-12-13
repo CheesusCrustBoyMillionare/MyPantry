@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { nextSet, SET_SIZE, type Pick } from "./discover";
+import { nextSet, type Pick } from "./discover";
 import { canCook, EQUIPMENT } from "./equipment";
 import { normalise, resolveIngredient } from "./ingredients";
 import type { Preference, Preferences } from "./planner";
@@ -33,8 +33,9 @@ export interface AppState {
 }
 
 export interface Discovery {
-  /** 1 for the first set, then counting up. */
+  /** How many times dishes have been added: 1 for the first lot. */
   round: number;
+  /** The dishes on the list, in order; rated ones are hidden and drop off when more are added. */
   current: Pick[];
   /** Every dish shown in an earlier set, so new sets bring new dishes. */
   seen: string[];
@@ -172,25 +173,31 @@ export const addEquipment = (ids: string[]) =>
     return { ...s, equipment: EQUIPMENT.map((e) => e.id).filter((id) => owned.has(id)) };
   });
 
-function makeSet(s: AppState, round: number, seen: string[]): Discovery {
-  const current = nextSet({ prefs: s.prefs, seen: new Set(seen), canMake: (d) => canCook(d, s.equipment), seed: Date.now() });
-  return { round, current, seen };
-}
-
-/** Make the first "For you" set if there isn't one yet. A set saved when sets were bigger is cut down to size. */
-export function startDiscovery() {
-  update((s) => {
-    if (!s.discovery) return { ...s, discovery: makeSet(s, 1, []) };
-    if (s.discovery.current.length <= SET_SIZE) return s;
-    return { ...s, discovery: { ...s.discovery, current: s.discovery.current.slice(0, SET_SIZE) } };
+function pickMore(s: AppState, seen: string[], onScreen: string[]): Pick[] {
+  return nextSet({
+    prefs: s.prefs,
+    seen: new Set(seen),
+    exclude: new Set(onScreen),
+    canMake: (d) => canCook(d, s.equipment),
+    seed: Date.now(),
   });
 }
 
-/** Move on to the next set, picked from what has been liked so far. */
-export function nextDiscoverySet() {
+/** Make the first "For you" list if there isn't one yet. */
+export function startDiscovery() {
+  update((s) => (s.discovery ? s : { ...s, discovery: { round: 1, current: pickMore(s, [], []), seen: [] } }));
+}
+
+/**
+ * Add the next dishes to the bottom of the "For you" list, picked from what has been
+ * liked so far. Dishes already rated drop off the list and count as seen.
+ */
+export function showMoreDiscovery() {
   update((s) => {
-    const prev = s.discovery;
-    const seen = [...new Set([...(prev?.seen ?? []), ...(prev?.current.map((p) => p.id) ?? [])])];
-    return { ...s, discovery: makeSet(s, (prev?.round ?? 0) + 1, seen) };
+    const prev = s.discovery ?? { round: 0, current: [], seen: [] };
+    const kept = prev.current.filter((p) => !s.prefs[p.id]);
+    const seen = [...new Set([...prev.seen, ...prev.current.map((p) => p.id)])];
+    const more = pickMore(s, seen, kept.map((p) => p.id));
+    return { ...s, discovery: { round: prev.round + 1, current: [...kept, ...more], seen } };
   });
 }
