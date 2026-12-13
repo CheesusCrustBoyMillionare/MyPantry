@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { NearbyStores } from "@/components/NearbyStores";
 import { PageHeader } from "@/components/PageHeader";
 import { AMAZON_STORES, amazonSearchUrl, amazonStore } from "@/lib/amazon";
 import { DISHES } from "@/lib/dishes";
@@ -213,6 +214,8 @@ export default function ShoppingPage() {
           </>
         )}
       </section>
+
+      <NearbyStores />
     </>
   );
 }

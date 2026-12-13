@@ -5,7 +5,7 @@ Scan your kitchen with your phone, see what you can cook, and shop for the dishe
 - **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
 - **Pantry** – what is in stock, editable by hand, plus the kitchen equipment you have. Dishes that need equipment you lack are left out of suggestions.
 - **Dishes** – mark dishes you like and dislike. "For you" starts with 10: a broad mix of cuisines and kinds of meal. Rated dishes leave the list, and "Show 10 more" adds dishes like the ones you liked, plus a few wildcards.
-- **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, plus a tick-off list that moves bought items into the pantry. "Shop on Amazon" opens Amazon's grocery search for each item in turn (US, UK, Canada or Australia store), so you can add them to your Amazon cart.
+- **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, finds the closest supermarkets (Google rating, opening hours, kind of shop), plus a tick-off list that moves bought items into the pantry. "Shop on Amazon" opens Amazon's grocery search for each item in turn (US, UK, Canada or Australia store), so you can add them to your Amazon cart.
 - **Hungry** – one button that shows what you can make right now, and what is one item away.
 
 ## Running it
@@ -41,11 +41,13 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | `src/lib/planner.ts` | What can be made now, and the shopping planner |
 | `src/lib/store.ts` | App state, saved in the browser's local storage |
 | `src/app/api/scan/route.ts` | Sends photos to Claude and returns the items found |
+| `src/lib/stores.ts`, `src/app/api/stores/route.ts` | Finds nearby supermarkets with Google's Places API: rating, opening hours and kind of shop |
 | `src/app/*/page.tsx` | The five screens |
 
 ## Current limits
 
 - Data lives in the browser on one device. There are no accounts and nothing syncs between devices yet.
-- The dish catalog is a fixed list of about 30 dishes in code.
+- The dish catalog is a fixed list of about 120 dishes in code.
 - Stock is in/out per ingredient; amounts are notes and are not used when matching recipes.
 - There are no accounts. `/api/scan` is guarded by one shared passcode (`SCAN_PASSCODE`), which each device asks for once and then remembers. In production, scanning stays off until it is set. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes.
+- The supermarket finder on the Shop page needs `GOOGLE_MAPS_API_KEY` (a Google Maps Platform key with the Places API (New) turned on); until it is set, the finder says it is not set up. Each search is a billed Places request, so restrict the key to the Places API and set a daily quota in Google Cloud. Locations are sent to Google for the search and are not stored.
