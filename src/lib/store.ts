@@ -80,6 +80,11 @@ const sameItem = (a: string, b: string) => {
   return ia || ib ? ia === ib : normalise(a) === normalise(b);
 };
 
+/** True when every name is already on the shopping list. */
+export function allOnShoppingList(shopping: ShoppingItem[], names: string[]) {
+  return names.length > 0 && names.every((n) => shopping.some((i) => sameItem(i.name, n)));
+}
+
 export interface NewPantryItem {
   name: string;
   quantity?: string;

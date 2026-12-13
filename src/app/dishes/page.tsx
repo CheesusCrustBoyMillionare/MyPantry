@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
-import { addToShopping, setPreference, useAppState } from "@/lib/store";
+import { setPreference, useAppState } from "@/lib/store";
 
 const FILTERS = ["All", "Liked", "Not rated"] as const;
 
@@ -121,9 +122,10 @@ export default function DishesPage() {
                     <p className="text-stone-700">{dish.method}</p>
                   </div>
                   {missing.length > 0 && (
-                    <button className="btn-quiet min-h-9 px-3 text-xs" onClick={() => addToShopping(missing.map(ingredientName))}>
-                      Add {missing.length} missing item{missing.length === 1 ? "" : "s"} to shopping list
-                    </button>
+                    <AddToShoppingButton
+                      names={missing.map(ingredientName)}
+                      label={`Add ${missing.length} missing item${missing.length === 1 ? "" : "s"} to shopping list`}
+                    />
                   )}
                 </div>
               )}

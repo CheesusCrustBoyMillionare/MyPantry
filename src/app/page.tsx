@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { PageHeader } from "@/components/PageHeader";
 import { cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom, whatCanIMake, type DishOption } from "@/lib/planner";
-import { addToShopping, useAppState } from "@/lib/store";
+import { useAppState } from "@/lib/store";
 
 function DishCard({ option }: { option: DishOption }) {
   const { dish, missing, liked } = option;
@@ -23,9 +24,7 @@ function DishCard({ option }: { option: DishOption }) {
           {missing.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <p className="text-sm font-medium text-amber-800">Missing: {missing.map(ingredientName).join(", ")}</p>
-              <button className="btn-quiet min-h-9 px-3 text-xs" onClick={() => addToShopping(missing.map(ingredientName))}>
-                Add to shopping list
-              </button>
+              <AddToShoppingButton names={missing.map(ingredientName)} />
             </div>
           )}
         </div>
