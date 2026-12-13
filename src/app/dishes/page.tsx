@@ -11,15 +11,29 @@ const FILTERS = ["All", "Liked", "Not rated"] as const;
 export default function DishesPage() {
   const { prefs } = useAppState();
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("All");
+  const [query, setQuery] = useState("");
 
   const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
-  const shown = DISHES.filter((d) => (filter === "All" ? true : filter === "Liked" ? prefs[d.id] === "like" : !prefs[d.id]));
+  const q = query.trim().toLowerCase();
+  const shown = DISHES.filter((d) => (filter === "All" ? true : filter === "Liked" ? prefs[d.id] === "like" : !prefs[d.id])).filter(
+    (d) => !q || [d.name, ...d.needs.map(ingredientName)].some((text) => text.toLowerCase().includes(q)),
+  );
 
   return (
     <>
       <PageHeader title="Dishes">
         Mark what you like and don&apos;t like. Shopping suggestions aim for your likes; dislikes are never suggested. {likedCount} liked so far.
       </PageHeader>
+
+      <input
+        type="search"
+        aria-label="Search dishes"
+        className="field mb-3"
+        placeholder="Search dishes or ingredients"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        autoComplete="off"
+      />
 
       <div role="group" aria-label="Filter dishes" className="mb-4 flex gap-2">
         {FILTERS.map((f) => (
@@ -29,7 +43,7 @@ export default function DishesPage() {
         ))}
       </div>
 
-      {shown.length === 0 && <p className="text-center text-sm text-stone-600">No dishes here yet.</p>}
+      {shown.length === 0 && <p className="text-center text-sm text-stone-600">{q ? `No dishes match “${query.trim()}”.` : "No dishes here yet."}</p>}
       <ul className="space-y-3">
         {shown.map((dish) => {
           const pref = prefs[dish.id];
