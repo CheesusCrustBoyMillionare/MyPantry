@@ -1,13 +1,16 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { CookedButton } from "@/components/CookedButton";
+import { DietForm } from "@/components/DietPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { SwipeToRate } from "@/components/SwipeToRate";
 import { showToast } from "@/components/Toaster";
 import { VideoLink } from "@/components/VideoLink";
 import { cookedWhen } from "@/lib/cooking";
+import { type Diet, dietDishes } from "@/lib/diet";
 import { SET_SIZE } from "@/lib/discover";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
@@ -15,14 +18,17 @@ import { ingredientName } from "@/lib/ingredients";
 import { stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
 import type { Preference } from "@/lib/planner";
-import { lastCooked, restorePreference, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
+import { lastCooked, restorePreference, setDiet, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
 
 const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function DishesPage() {
   const state = useAppState();
-  const { pantry, prefs, equipment, discovery } = state;
+  const { pantry, prefs, equipment, discovery, diet } = state;
+  // Dishes the diet rules out are hidden everywhere on this page.
+  const suitable = dietDishes(diet);
+  const hiddenForDiet = DISHES.length - suitable.length;
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("For you");
   const [search, setSearch] = useState("");
   // The dish whose recipe is showing; tapping a dish opens it, tapping again closes it.
@@ -48,15 +54,15 @@ export default function DishesPage() {
   };
 
   // Unrated dishes not on the list yet, which "Show more" can add.
-  const moreLeft = DISHES.some((d) => !prefs[d.id] && !picks.has(d.id));
+  const moreLeft = suitable.some((d) => !prefs[d.id] && !picks.has(d.id));
   // After "Show more", the last lot added can be taken off again.
   const lastBatch = discovery?.batches?.at(-1) ?? 0;
   const canShowFewer = lastBatch > 0;
 
-  const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
+  const likedCount = suitable.filter((d) => prefs[d.id] === "like").length;
   const shown = forYou
     ? setDishes.filter((d) => !prefs[d.id])
-    : DISHES.filter(
+    : suitable.filter(
         (d) => (filter === "Liked" ? prefs[d.id] === "like" : filter === "Not rated" ? !prefs[d.id] : true) && matchesSearch(d, search),
       );
 
@@ -66,6 +72,16 @@ export default function DishesPage() {
         Mark what you like and don&apos;t like. The For you list leans towards your likes, and shopping suggestions aim for them too; dislikes are never suggested. {likedCount} liked so far.
       </PageHeader>
 
+      {diet === undefined ? (
+        <DietFirst />
+      ) : (
+        <>
+      {hiddenForDiet > 0 && (
+        <p className="mb-3 text-sm text-stone-600">
+          {hiddenForDiet} dish{hiddenForDiet === 1 ? " is" : "es are"} hidden for your diet.{" "}
+          <Link href="/pantry#diet-heading" className="font-semibold text-emerald-700 underline">Change</Link>
+        </p>
+      )}
       <div className="relative mb-3">
         <input
           type="text"
@@ -219,6 +235,28 @@ export default function DishesPage() {
           )}
         </div>
       )}
+        </>
+      )}
     </>
+  );
+}
+
+/** Asked once, before any rating, so the first dishes already suit the person. */
+function DietFirst() {
+  const [draft, setDraft] = useState<Diet>({ allergies: [], avoid: [] });
+  return (
+    <section className="card" aria-labelledby="diet-first-heading">
+      <h2 id="diet-first-heading" className="text-lg font-semibold">First, anything you don&apos;t eat?</h2>
+      <p className="mt-1 mb-4 text-sm text-stone-600">Dishes with these are hidden before you start rating. You can change this later on the Pantry page.</p>
+      <DietForm idPrefix="first" value={draft} onChange={setDraft} />
+      <div className="mt-4 flex gap-2">
+        <button className="btn-quiet flex-1" onClick={() => setDiet({ allergies: [], avoid: [] })}>
+          I eat everything
+        </button>
+        <button className="btn-primary flex-1" onClick={() => setDiet(draft)}>
+          Show my dishes
+        </button>
+      </div>
+    </section>
   );
 }

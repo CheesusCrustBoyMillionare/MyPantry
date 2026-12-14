@@ -4,7 +4,7 @@ Scan your kitchen with your phone, see what you can cook, and shop for the dishe
 
 - **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
 - **Pantry** – what is in stock, editable by hand, plus the kitchen equipment you have. Dishes that need equipment you lack are left out of suggestions.
-- **Dishes** – mark dishes you like and dislike. "For you" starts with 10: a broad mix of cuisines and kinds of meal. Rated dishes leave the list, and "Show 10 more" adds dishes like the ones you liked, plus a few wildcards.
+- **Dishes** – first asks what you don't eat (vegetarian, vegan or pescatarian, allergies, foods you never eat) and hides those dishes everywhere; change it later on Pantry. Then mark dishes you like and dislike. "For you" starts with 10: a broad mix of cuisines and kinds of meal. Rated dishes leave the list, and "Show 10 more" adds dishes like the ones you liked, plus a few wildcards.
 - **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, finds the closest supermarkets (Google rating, opening hours, kind of shop), plus a tick-off list that moves bought items into the pantry. "Shop on Amazon" opens Amazon's grocery search for each item in turn (US, UK, Canada or Australia store), so you can add them to your Amazon cart.
 - **Hungry** – the home page: what you can make right now, and what is one item away. "I cooked this" takes what you used up out of the pantry (and onto the shopping list if you like), and asks how it was, which counts as a like or dislike for "For you".
 
@@ -39,6 +39,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | `src/lib/discover.ts` | Picks the next 10 "For you" dishes from dish similarity and your likes |
 | `src/lib/equipment.ts` | Kitchen equipment, and what each dish needs to be cooked |
 | `src/lib/planner.ts` | What can be made now, and the shopping planner |
+| `src/lib/diet.ts` | Eating styles, allergies and foods never eaten, and which dishes they rule out |
 | `src/lib/cooking.ts` | "I cooked this": which pantry items a dish used, and when it was last cooked |
 | `src/lib/store.ts` | App state, saved in the browser's local storage |
 | `src/app/api/scan/route.ts` | Sends photos to Claude and returns the items found |

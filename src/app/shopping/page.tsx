@@ -6,6 +6,7 @@ import { NearbyStores } from "@/components/NearbyStores";
 import { PageHeader } from "@/components/PageHeader";
 import { AMAZON_STORES, amazonSearchUrl, amazonStore } from "@/lib/amazon";
 import { DISHES } from "@/lib/dishes";
+import { dietDishes } from "@/lib/diet";
 import { canCook, cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { planShopping, stockFrom } from "@/lib/planner";
@@ -21,15 +22,17 @@ const SIZES = [
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function ShoppingPage() {
-  const { pantry, prefs, shopping, equipment, amazonStore: storeId } = useAppState();
+  const { pantry, prefs, shopping, equipment, diet, amazonStore: storeId } = useAppState();
+  // Dishes the diet rules out are never planned for, even if they were liked before.
+  const suitable = dietDishes(diet);
   const [max, setMax] = useState(10);
   const [manual, setManual] = useState("");
   // Suggestions start unticked; ticks are kept by ingredient so switching trip size keeps them.
   const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
-  const likedCount = DISHES.filter((d) => prefs[d.id] === "like").length;
-  const plan = planShopping(stockFrom(pantry.map((p) => p.name)), prefs, max, cookableDishes(equipment));
-  const cantCook = DISHES.filter((d) => prefs[d.id] === "like" && !canCook(d, equipment));
+  const likedCount = suitable.filter((d) => prefs[d.id] === "like").length;
+  const plan = planShopping(stockFrom(pantry.map((p) => p.name)), prefs, max, cookableDishes(equipment, suitable));
+  const cantCook = suitable.filter((d) => prefs[d.id] === "like" && !canCook(d, equipment));
   const checked = shopping.filter((i) => i.checked).length;
   const picked = plan.items.filter((i) => ticked.has(i.ingredientId));
   const allPicked = plan.items.length > 0 && picked.length === plan.items.length;

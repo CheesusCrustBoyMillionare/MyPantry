@@ -6,6 +6,7 @@ import { CookedButton } from "@/components/CookedButton";
 import { PageHeader } from "@/components/PageHeader";
 import { VideoLink } from "@/components/VideoLink";
 import { cookedWhen } from "@/lib/cooking";
+import { dietDishes } from "@/lib/diet";
 import { cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
 import { stockFrom, whatCanIMake, type DishOption } from "@/lib/planner";
@@ -43,9 +44,9 @@ function DishCard({ option, cookedAt }: { option: DishOption; cookedAt?: number 
 
 export default function HomePage() {
   const state = useAppState();
-  const { pantry, prefs, equipment } = state;
+  const { pantry, prefs, equipment, diet } = state;
 
-  const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment));
+  const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment, dietDishes(diet)));
   const ready = options.filter((o) => o.missing.length === 0);
   const close = options.filter((o) => o.missing.length === 1).slice(0, 5);
 

@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { DietForm } from "@/components/DietPicker";
 import { EquipmentPicker } from "@/components/EquipmentPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { INGREDIENTS, resolveIngredient } from "@/lib/ingredients";
-import { addToPantry, LOCATIONS, removePantryItem, updatePantryItem, useAppState, type Location } from "@/lib/store";
+import { addToPantry, LOCATIONS, removePantryItem, setDiet, updatePantryItem, useAppState, type Location } from "@/lib/store";
 
 export default function PantryPage() {
-  const { pantry } = useAppState();
+  const { pantry, diet } = useAppState();
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("");
   const [location, setLocation] = useState<Location>("Cupboard");
@@ -48,6 +49,12 @@ export default function PantryPage() {
           <Link href="/scan" className="btn-quiet">📷 Scan instead</Link>
         </div>
       </form>
+
+      <section className="card mt-6" aria-labelledby="diet-heading">
+        <h2 id="diet-heading" className="text-lg font-semibold">Diet and allergies</h2>
+        <p className="mt-1 mb-3 text-sm text-stone-600">Dishes with anything you don&apos;t eat are hidden everywhere in the app.</p>
+        <DietForm idPrefix="pantry" value={diet ?? { allergies: [], avoid: [] }} onChange={setDiet} />
+      </section>
 
       <EquipmentPicker />
 

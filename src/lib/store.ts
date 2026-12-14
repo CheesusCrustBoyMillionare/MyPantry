@@ -1,7 +1,9 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { type Diet, suitsDiet } from "./diet";
 import { nextSet, type Pick } from "./discover";
+import { DISHES } from "./dishes";
 import { canCook, EQUIPMENT } from "./equipment";
 import { normalise, resolveIngredient } from "./ingredients";
 import type { Preference, Preferences } from "./planner";
@@ -32,6 +34,8 @@ export interface AppState {
   discovery: Discovery | null;
   /** Which Amazon store the shopping list links to; unset means the default. */
   amazonStore?: string;
+  /** Eating style, allergies and foods never eaten; unset until asked, so it can be asked first. */
+  diet?: Diet;
   /** Dishes marked as cooked, newest first. */
   cooked?: CookedEntry[];
 }
@@ -189,7 +193,7 @@ function pickMore(s: AppState, seen: string[], onScreen: string[]): Pick[] {
     prefs: s.prefs,
     seen: new Set(seen),
     exclude: new Set(onScreen),
-    canMake: (d) => canCook(d, s.equipment),
+    canMake: (d) => canCook(d, s.equipment) && suitsDiet(d, s.diet),
     seed: Date.now(),
   });
 }
@@ -262,5 +266,24 @@ export function cookDish({ dishId, usedUp, restock, rating }: Cooked): () => voi
 
 /** When a dish was last cooked, if it has been. */
 export const lastCooked = (s: AppState, dishId: string): number | undefined => s.cooked?.find((c) => c.dish === dishId)?.at;
+
+/**
+ * Save the diet. Dishes it rules out leave the For you list; before anything is rated the
+ * list is picked afresh, so the first set is a full one.
+ */
+export function setDiet(diet: Diet) {
+  update((s) => {
+    const next = { ...s, diet };
+    const prev = s.discovery;
+    if (!prev) return next;
+    const rated = Object.values(s.prefs).some(Boolean);
+    if (!rated) return { ...next, discovery: { round: 1, current: pickMore(next, [], []), seen: [] } };
+    const current = prev.current.filter((p) => {
+      const dish = DISHES.find((d) => d.id === p.id);
+      return dish && suitsDiet(dish, diet);
+    });
+    return { ...next, discovery: { ...prev, current, batches: undefined } };
+  });
+}
 
 export const setAmazonStore = (id: string) => update((s) => ({ ...s, amazonStore: id }));
