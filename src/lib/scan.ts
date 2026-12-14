@@ -5,9 +5,6 @@ import { EQUIPMENT } from "./equipment";
 
 export const MAX_SCAN_IMAGES = 4;
 
-/** Header the scan page sends the scan passcode in. */
-export const PASSCODE_HEADER = "x-scan-passcode";
-
 export const ScanRequestSchema = z.object({
   images: z
     .array(

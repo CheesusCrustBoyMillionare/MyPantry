@@ -13,7 +13,7 @@ Scan your kitchen with your phone, see what you can cook, and shop for the dishe
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your Anthropic API key (and optionally a scan passcode)
+cp .env.example .env.local   # then add your Anthropic API key
 npm run dev
 ```
 
@@ -52,5 +52,5 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 - Data lives in the browser on one device. There are no accounts and nothing syncs between devices yet.
 - The dish catalog is a fixed list of about 120 dishes in code.
 - Stock is in/out per ingredient; amounts are notes and are not used when matching recipes.
-- There are no accounts. `/api/scan` is guarded by one shared passcode (`SCAN_PASSCODE`), which each device asks for once and then remembers. In production, scanning stays off until it is set. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes.
+- There are no accounts and no scan passcode. `/api/scan` is guarded by Vercel BotID (`src/instrumentation-client.ts` and `checkBotId()` in the route), an invisible check that the request comes from the app in a real browser, so scans can't be scripted. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes. BotID only works on Vercel; in local development every request counts as human.
 - The supermarket finder on the Shop page needs `GOOGLE_MAPS_API_KEY` (a Google Maps Platform key with the Places API (New) turned on); until it is set, the finder says it is not set up. Each search is a billed Places request, so restrict the key to the Places API and set a daily quota in Google Cloud. Locations are sent to Google for the search and are not stored.

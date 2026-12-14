@@ -2,8 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { EQUIPMENT } from "@/lib/equipment";
 import { INGREDIENTS, isIngredientId, resolveIngredient } from "@/lib/ingredients";
-import { checkPasscode } from "@/lib/passcode";
-import { PASSCODE_HEADER, ScanRequestSchema, ScanResultSchema, type ScanResult } from "@/lib/scan";
+import { checkBotId } from "botid/server";
+import { ScanRequestSchema, ScanResultSchema, type ScanResult } from "@/lib/scan";
 
 export const maxDuration = 60;
 
@@ -44,14 +44,10 @@ export async function POST(request: Request) {
     return fail(503, "Photo scanning is not set up yet: the server has no ANTHROPIC_API_KEY. You can still add items by hand.");
   }
 
-  switch (checkPasscode(request.headers.get(PASSCODE_HEADER))) {
-    case "not-configured":
-      return fail(503, "Photo scanning is not set up yet: the server has no SCAN_PASSCODE. You can still add items by hand.");
-    case "missing":
-      return fail(401, "Enter the scan passcode to use photo scanning.");
-    case "wrong":
-      return fail(401, "That passcode is not right. Check it and try again.");
-  }
+  // An invisible check that the request comes from the app in a real browser, so scans
+  // (which cost money) can't be scripted. The page is set up for it in instrumentation-client.ts.
+  const { isBot } = await checkBotId();
+  if (isBot) return fail(403, "Scanning only works from the MyPantry app in a browser. Reload the page and try again.");
 
   const body = ScanRequestSchema.safeParse(await request.json().catch(() => null));
   if (!body.success) return fail(400, "Send between one and four JPEG, PNG or WebP photos.");
