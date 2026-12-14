@@ -5,11 +5,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { DietForm } from "@/components/DietPicker";
 import { DishCard } from "@/components/DishCard";
+import { StaplesChecklist } from "@/components/StaplesChecklist";
 import { SwipeToRate } from "@/components/SwipeToRate";
 import { type Diet, dietDishes } from "@/lib/diet";
 import { DISHES } from "@/lib/dishes";
 import { cookableDishes } from "@/lib/equipment";
-import { ingredientCategory, ingredientName } from "@/lib/ingredients";
 import { stockFrom, whatCanIMake } from "@/lib/planner";
 import { SAMPLE_EQUIPMENT, SAMPLE_SCANS } from "@/lib/sample";
 import { addEquipment, addToPantry, finishSetup, LOCATIONS, setDiet, setPreference, startDiscovery, useAppState } from "@/lib/store";
@@ -22,9 +22,6 @@ const TITLES: Record<Step, string> = {
   dishes: "Rate 10 dishes",
   tonight: "What you can cook tonight",
 };
-
-/** Everyday items most kitchens have, to tick instead of typing. */
-const STAPLES = ["egg", "milk", "butter", "cheese", "bread", "pasta", "rice", "flour", "oil", "onion", "garlic", "potato", "canned-tomatoes", "chicken", "stock", "soy-sauce"];
 
 export default function SetupPage() {
   return (
@@ -76,19 +73,6 @@ function Footer({ onBack, next }: { onBack?: () => void; next: React.ReactNode }
 
 function KitchenStep({ onNext }: { onNext: () => void }) {
   const { pantry } = useAppState();
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
-  const have = stockFrom(pantry.map((p) => p.name));
-  const staples = STAPLES.filter((id) => !have.has(id));
-
-  function addTicked() {
-    addToPantry(
-      [...ticked].map((id) => {
-        const cat = ingredientCategory(id);
-        return { name: ingredientName(id), location: cat === "Dairy & eggs" || cat === "Meat & fish" ? "Fridge" : "Cupboard" };
-      }),
-    );
-    setTicked(new Set());
-  }
   function useSample() {
     for (const location of LOCATIONS) {
       addToPantry(SAMPLE_SCANS[location].map((i) => ({ name: i.name, quantity: i.quantity, location })));
@@ -110,30 +94,7 @@ function KitchenStep({ onNext }: { onNext: () => void }) {
         </Link>
       </div>
 
-      {staples.length > 0 && (
-        <div className="card">
-          <h2 className="font-semibold">Or tick what you have</h2>
-          <div role="group" aria-label="Everyday items you have" className="mt-3 flex flex-wrap gap-2">
-            {staples.map((id) => {
-              const on = ticked.has(id);
-              return (
-                <button
-                  key={id}
-                  aria-pressed={on}
-                  onClick={() => setTicked((t) => (on ? new Set([...t].filter((x) => x !== id)) : new Set([...t, id])))}
-                  className={`btn min-h-10 px-3 text-sm ${on ? "bg-emerald-700 text-white" : "border border-stone-300 bg-white text-stone-600"}`}
-                >
-                  {on ? "✓ " : "+ "}
-                  {ingredientName(id)}
-                </button>
-              );
-            })}
-          </div>
-          <button className="btn-quiet mt-3 w-full" disabled={ticked.size === 0} onClick={addTicked}>
-            Add {ticked.size > 0 ? `${ticked.size} item${ticked.size === 1 ? "" : "s"}` : "ticked items"} to my pantry
-          </button>
-        </div>
-      )}
+      <StaplesChecklist heading="Or tick what you have" compact />
 
       {pantry.length === 0 && (
         <button className="w-full text-center text-sm font-semibold text-emerald-700 underline" onClick={useSample}>
