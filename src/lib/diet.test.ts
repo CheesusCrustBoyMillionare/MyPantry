@@ -37,3 +37,11 @@ describe("diet", () => {
     expect(avoidedIngredients(diet({ allergies: ["eggs"] })).has("mayonnaise")).toBe(true);
   });
 });
+
+describe("diet with specific kinds", () => {
+  it("ruling out a general ingredient rules out dishes that need one of its kinds", () => {
+    // Risotto needs risotto rice, a kind of rice.
+    expect(suitsDiet(dish("risotto"), { allergies: [], avoid: ["rice"] })).toBe(false);
+    expect(suitsDiet(dish("risotto"), { allergies: [], avoid: ["basmati-rice"] })).toBe(true);
+  });
+});

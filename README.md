@@ -34,7 +34,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 
 | Path | Purpose |
 | --- | --- |
-| `src/lib/ingredients.ts` | Known ingredients and the name matcher (`"Cherry tomatoes"` → `tomato`) |
+| `src/lib/ingredients.ts` | Known ingredients and the name matcher (`"Cherry tomatoes"` → `tomato`). General ingredients (pasta, cooking oil, dried herbs…) have specific kinds (penne, olive oil, oregano…); a dish that needs the general one can use any kind |
 | `src/lib/dishes.ts` | The dish catalog (about 120 dishes): what each dish needs, its cuisine and kind of meal |
 | `src/lib/amazon.ts` | Amazon grocery search links for shopping-list items, using US food words on US-style stores |
 | `src/lib/discover.ts` | Picks the next 10 "For you" dishes from dish similarity and your likes |

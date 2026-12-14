@@ -13,7 +13,7 @@ const SYSTEM = `You identify food and kitchen equipment in photos of a home kitc
 
 List every distinct food or drink item you can see that someone could cook or eat. Read labels where they are legible. One entry per kind of item, not per unit: six eggs is one entry with quantity "6".
 
-For each item, pick the matching id from the known ingredient list below when one fits; the app uses these ids to work out which dishes can be made. Match generously on kind (any dried pasta shape is "pasta", any cooking oil is "oil") but not on flavour or form: stock cubes are not chicken, and tomato ketchup is not tinned tomatoes. Use null when nothing fits; unmatched items are still useful to list.
+For each item, pick the matching id from the known ingredient list below when one fits, choosing the most specific one that is right (spaghetti rather than pasta, olive oil rather than cooking oil, and the general id only when the exact kind cannot be told); the app uses these ids to work out which dishes can be made. Match generously on kind (any dried pasta shape is "pasta", any cooking oil is "oil") but not on flavour or form: stock cubes are not chicken, and tomato ketchup is not tinned tomatoes. Use null when nothing fits; unmatched items are still useful to list.
 
 Only list what is visible. Mark confidence "low" when you are inferring from a partly hidden or blurry item rather than leaving it out, and leave anything that is not food out of the food list (cleaning products, crockery, appliances). If the photos show no food at all, return an empty food list.
 

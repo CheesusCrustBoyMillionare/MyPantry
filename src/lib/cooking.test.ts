@@ -37,3 +37,13 @@ describe("cookedWhen", () => {
     expect(cookedWhen(new Date(2026, 11, 1, 12, 0).getTime(), now)).toBe("on 1 Dec");
   });
 });
+
+describe("pantryMatches with specific kinds", () => {
+  it("matches a specific pantry item to the general ingredient a dish needs", () => {
+    const found = pantryMatches(dish("tomato-pasta"), [item("1", "Penne"), item("2", "Extra virgin olive oil")]);
+    expect(found.map((m) => [m.itemName, m.ingredientId])).toEqual([
+      ["Penne", "pasta"],
+      ["Extra virgin olive oil", "oil"],
+    ]);
+  });
+});

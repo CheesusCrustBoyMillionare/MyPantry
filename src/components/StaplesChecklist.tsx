@@ -7,10 +7,13 @@ import { addToPantry, useAppState } from "@/lib/store";
 
 /** Everyday items most kitchens have, grouped, so they can be ticked instead of typed or scanned. */
 export const STAPLE_GROUPS: { name: string; ids: string[] }[] = [
-  { name: "Cupboard", ids: ["pasta", "rice", "noodles", "flour", "oats", "bread", "oil", "canned-tomatoes", "stock", "soy-sauce", "honey", "sugar"] },
-  { name: "Fridge", ids: ["egg", "milk", "butter", "cheese", "yoghurt", "chicken"] },
+  { name: "Pasta, rice and noodles", ids: ["spaghetti", "penne", "basmati-rice", "long-grain-rice", "egg-noodles", "rice-noodles"] },
+  { name: "Oils and sauces", ids: ["olive-oil", "vegetable-oil", "sesame-oil", "soy-sauce", "white-wine-vinegar", "balsamic-vinegar"] },
+  { name: "Baking", ids: ["plain-flour", "self-raising-flour", "caster-sugar", "brown-sugar", "oats", "honey"] },
+  { name: "Tins and stock", ids: ["canned-tomatoes", "chickpeas", "coconut-milk", "chicken-stock", "vegetable-stock"] },
+  { name: "Fridge", ids: ["egg", "semi-skimmed-milk", "butter", "cheddar", "greek-yoghurt", "chicken-breast"] },
   { name: "Vegetables", ids: ["onion", "garlic", "potato", "carrot", "tomato", "lemon"] },
-  { name: "Herbs and spices", ids: ["mixed-herbs", "chilli-powder", "paprika", "cumin", "curry-paste"] },
+  { name: "Herbs and spices", ids: ["oregano", "thyme", "chilli-flakes", "smoked-paprika", "cumin", "curry-powder"] },
 ];
 
 const fridge = (id: string) => ["Dairy & eggs", "Meat & fish"].includes(ingredientCategory(id) ?? "");

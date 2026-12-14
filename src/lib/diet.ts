@@ -1,4 +1,5 @@
 import { DISHES, type Dish } from "./dishes";
+import { ingredientGroup } from "./ingredients";
 
 export const STYLES = [
   { id: "vegetarian", name: "Vegetarian" },
@@ -7,14 +8,14 @@ export const STYLES = [
 ] as const;
 export type Style = (typeof STYLES)[number]["id"];
 
-const MEAT = ["chicken", "minced-beef", "bacon", "sausage", "beef", "pork", "lamb", "chorizo"];
-const FISH = ["salmon", "tuna", "white-fish", "fish-sauce"];
+const MEAT = ["chicken", "minced-beef", "bacon", "sausage", "beef", "pork", "lamb", "chorizo", "chicken-stock", "beef-stock"];
+const FISH = ["salmon", "tuna", "white-fish", "fish-sauce", "fish-stock"];
 const SHELLFISH = ["prawns"];
 const DAIRY = ["milk", "butter", "cheese", "mozzarella", "parmesan", "feta", "cream", "yoghurt", "halloumi", "paneer", "pesto"];
 const EGGS = ["egg", "mayonnaise"];
 
 export const ALLERGIES = [
-  { id: "nuts", name: "Nuts", ingredients: ["peanut-butter", "pesto"] },
+  { id: "nuts", name: "Nuts", ingredients: ["peanut-butter", "pesto", "peanut-oil", "almond-milk"] },
   { id: "dairy", name: "Dairy", ingredients: DAIRY },
   { id: "eggs", name: "Eggs", ingredients: EGGS },
   {
@@ -24,7 +25,7 @@ export const ALLERGIES = [
   },
   { id: "fish", name: "Fish", ingredients: FISH },
   { id: "shellfish", name: "Shellfish", ingredients: SHELLFISH },
-  { id: "soy", name: "Soy", ingredients: ["soy-sauce", "tofu"] },
+  { id: "soy", name: "Soy", ingredients: ["soy-sauce", "tofu", "soy-milk"] },
 ] as const;
 
 export interface Diet {
@@ -51,9 +52,12 @@ export function avoidedIngredients(diet: Diet | null | undefined): Set<string> {
   ]);
 }
 
-/** A dish suits the diet when nothing it needs is ruled out; ruled-out extras are just left off. */
+/**
+ * A dish suits the diet when nothing it needs is ruled out; ruled-out extras are just left off.
+ * Ruling out a general ingredient (cheese) also rules out its kinds (cheddar).
+ */
 export const suitsDiet = (dish: Dish, diet: Diet | null | undefined, avoided = avoidedIngredients(diet)) =>
-  !dish.needs.some((id) => avoided.has(id));
+  !dish.needs.some((id) => avoided.has(id) || avoided.has(ingredientGroup(id) ?? ""));
 
 export function dietDishes(diet: Diet | null | undefined, dishes: Dish[] = DISHES): Dish[] {
   const avoided = avoidedIngredients(diet);

@@ -1,5 +1,5 @@
 import type { Dish } from "./dishes";
-import { ingredientCategory, resolveIngredient } from "./ingredients";
+import { covers, ingredientCategory, resolveIngredient } from "./ingredients";
 
 export interface PantryMatch {
   /** The pantry item, as the person named it. */
@@ -18,7 +18,7 @@ export function pantryMatches(dish: Dish, pantry: { id: string; name: string }[]
   const wanted = [...dish.needs.map((id) => ({ id, optional: false })), ...(dish.optional ?? []).map((id) => ({ id, optional: true }))];
   return wanted.flatMap(({ id, optional }) =>
     resolved
-      .filter((r) => r.id === id)
+      .filter((r) => r.id !== null && covers(r.id, id))
       .map(({ p }) => ({
         itemId: p.id,
         itemName: p.name,
