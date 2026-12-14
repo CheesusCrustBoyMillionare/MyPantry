@@ -33,13 +33,18 @@ function DishCard({ option }: { option: DishOption }) {
   );
 }
 
+/** With hundreds of dishes a stocked pantry can match dozens; show the best few first. */
+const READY_PREVIEW = 10;
+
 export default function HomePage() {
   const { pantry, prefs } = useAppState();
   const [asked, setAsked] = useState(false);
+  const [showAllReady, setShowAllReady] = useState(false);
 
   const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs);
   const ready = options.filter((o) => o.missing.length === 0);
   const close = options.filter((o) => o.missing.length === 1).slice(0, 5);
+  const visibleReady = showAllReady ? ready : ready.slice(0, READY_PREVIEW);
 
   return (
     <>
@@ -75,7 +80,14 @@ export default function HomePage() {
                     <Link href="/shopping" className="font-semibold text-emerald-700 underline">plan a shopping trip</Link>.
                   </p>
                 ) : (
-                  <ul className="space-y-3">{ready.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
+                  <>
+                    <ul className="space-y-3">{visibleReady.map((o) => <DishCard key={o.dish.id} option={o} />)}</ul>
+                    {ready.length > READY_PREVIEW && (
+                      <button className="btn-quiet mt-3 w-full" aria-expanded={showAllReady} onClick={() => setShowAllReady((v) => !v)}>
+                        {showAllReady ? "Show fewer" : `Show all ${ready.length} dishes`}
+                      </button>
+                    )}
+                  </>
                 )}
               </section>
 
