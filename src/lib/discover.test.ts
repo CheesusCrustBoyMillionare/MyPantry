@@ -42,8 +42,10 @@ describe("nextSet", () => {
   });
 
   it("pushes dishes like a dislike further down", () => {
+    // Look through the first few sets, so the answer does not depend on how many dishes there are.
     const rank = (prefs: Record<string, "like" | "dislike">) => {
-      const ids = nextSet({ prefs, seed: 3 }).map((p) => p.id);
+      const ids: string[] = [];
+      for (let i = 0; i < 5; i++) ids.push(...nextSet({ prefs, seed: 3, exclude: new Set(ids) }).map((p) => p.id));
       return ids.includes("chilli") ? ids.indexOf("chilli") : Infinity;
     };
     expect(rank({ tacos: "like", "bean-chilli": "dislike" })).toBeGreaterThan(rank({ tacos: "like" }));

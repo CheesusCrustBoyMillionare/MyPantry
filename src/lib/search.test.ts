@@ -31,7 +31,9 @@ describe("matchesSearch", () => {
 
   it("needs every word typed", () => {
     expect(found("chicken coconut")).toEqual(expect.arrayContaining(["chicken-curry", "green-curry"]));
-    expect(found("chicken peanut")).toEqual(["satay"]);
-    expect(found("chicken pesto")).toEqual([]);
+    expect(found("chicken peanut")).toContain("satay");
+    // Every dish found has both words somewhere, so the same dishes turn up for each word alone.
+    expect(found("chicken peanut").every((id) => found("chicken").includes(id) && found("peanut").includes(id))).toBe(true);
+    expect(found("sardines chocolate")).toEqual([]);
   });
 });

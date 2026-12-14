@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { DishCard } from "@/components/DishCard";
 import { PageHeader } from "@/components/PageHeader";
 import { dietDishes } from "@/lib/diet";
@@ -8,13 +9,18 @@ import { cookableDishes } from "@/lib/equipment";
 import { stockFrom, whatCanIMake } from "@/lib/planner";
 import { lastCooked, useAppState } from "@/lib/store";
 
+/** With hundreds of dishes a stocked pantry can match dozens; show the best few first. */
+const READY_PREVIEW = 10;
+
 export default function HomePage() {
   const state = useAppState();
   const { pantry, prefs, equipment, diet } = state;
+  const [showAllReady, setShowAllReady] = useState(false);
 
   const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment, dietDishes(diet)));
   const ready = options.filter((o) => o.missing.length === 0);
   const close = options.filter((o) => o.missing.length === 1).slice(0, 5);
+  const visibleReady = showAllReady ? ready : ready.slice(0, READY_PREVIEW);
 
   return (
     <>
@@ -44,7 +50,14 @@ export default function HomePage() {
                 <Link href="/shopping" className="font-semibold text-emerald-700 underline">plan a shopping trip</Link>.
               </p>
             ) : (
-              <ul className="space-y-3">{ready.map((o) => <DishCard key={o.dish.id} option={o} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
+              <>
+                <ul className="space-y-3">{visibleReady.map((o) => <DishCard key={o.dish.id} option={o} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
+                {ready.length > READY_PREVIEW && (
+                  <button className="btn-quiet mt-3 w-full" aria-expanded={showAllReady} onClick={() => setShowAllReady((v) => !v)}>
+                    {showAllReady ? "Show fewer" : `Show all ${ready.length} dishes`}
+                  </button>
+                )}
+              </>
             )}
           </section>
   

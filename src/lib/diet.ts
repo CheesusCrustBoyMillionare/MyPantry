@@ -8,24 +8,24 @@ export const STYLES = [
 ] as const;
 export type Style = (typeof STYLES)[number]["id"];
 
-const MEAT = ["chicken", "minced-beef", "bacon", "sausage", "beef", "pork", "lamb", "chorizo", "chicken-stock", "beef-stock"];
-const FISH = ["salmon", "tuna", "white-fish", "fish-sauce", "fish-stock"];
+const MEAT = ["chicken", "minced-beef", "bacon", "sausage", "beef", "pork", "lamb", "chorizo", "ham", "turkey", "salami", "chicken-stock", "beef-stock"];
+const FISH = ["salmon", "tuna", "white-fish", "smoked-salmon", "smoked-fish", "sardines", "anchovies", "fish-fingers", "fish-sauce", "fish-stock"];
 const SHELLFISH = ["prawns"];
-const DAIRY = ["milk", "butter", "cheese", "mozzarella", "parmesan", "feta", "cream", "yoghurt", "halloumi", "paneer", "pesto"];
+const DAIRY = ["milk", "butter", "cheese", "mozzarella", "parmesan", "feta", "cream", "yoghurt", "halloumi", "paneer", "cream-cheese", "ricotta", "ice-cream", "chocolate-spread", "pesto"];
 const EGGS = ["egg", "mayonnaise"];
 
 export const ALLERGIES = [
-  { id: "nuts", name: "Nuts", ingredients: ["peanut-butter", "pesto", "peanut-oil", "almond-milk"] },
+  { id: "nuts", name: "Nuts", ingredients: ["peanut-butter", "pesto", "peanut-oil", "almond-milk", "nuts", "chocolate-spread"] },
   { id: "dairy", name: "Dairy", ingredients: DAIRY },
   { id: "eggs", name: "Eggs", ingredients: EGGS },
   {
     id: "gluten",
     name: "Gluten",
-    ingredients: ["pasta", "noodles", "bread", "pitta", "naan", "burger-buns", "lasagne-sheets", "gnocchi", "couscous", "breadcrumbs", "puff-pastry", "tortilla", "flour", "soy-sauce"],
+    ingredients: ["pasta", "noodles", "bread", "pitta", "naan", "burger-buns", "lasagne-sheets", "gnocchi", "couscous", "breadcrumbs", "puff-pastry", "tortilla", "flour", "soy-sauce", "pizza-base", "biscuits", "barley", "bulgur"],
   },
   { id: "fish", name: "Fish", ingredients: FISH },
   { id: "shellfish", name: "Shellfish", ingredients: SHELLFISH },
-  { id: "soy", name: "Soy", ingredients: ["soy-sauce", "tofu", "soy-milk"] },
+  { id: "soy", name: "Soy", ingredients: ["soy-sauce", "tofu", "soy-milk", "miso"] },
 ] as const;
 
 export interface Diet {

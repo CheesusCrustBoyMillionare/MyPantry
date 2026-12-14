@@ -35,7 +35,7 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | Path | Purpose |
 | --- | --- |
 | `src/lib/ingredients.ts` | Known ingredients and the name matcher (`"Cherry tomatoes"` → `tomato`). General ingredients (pasta, cooking oil, dried herbs…) have specific kinds (penne, olive oil, oregano…); a dish that needs the general one can use any kind |
-| `src/lib/dishes.ts` | The dish catalog (about 120 dishes): what each dish needs, its cuisine and kind of meal |
+| `src/lib/dishes.ts` | The dish catalog (about 775 dishes): what each dish needs, its cuisine and kind of meal |
 | `src/lib/amazon.ts` | Amazon grocery search links for shopping-list items, using US food words on US-style stores |
 | `src/lib/discover.ts` | Picks the next 10 "For you" dishes from dish similarity and your likes |
 | `src/lib/equipment.ts` | Kitchen equipment, and what each dish needs to be cooked |
@@ -47,10 +47,21 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | `src/lib/stores.ts`, `src/app/api/stores/route.ts` | Finds nearby supermarkets with Google's Places API: rating, opening hours and kind of shop |
 | `src/app/*/page.tsx` | The five screens |
 
+## Adding dishes
+
+Dishes live in `src/lib/dishes.ts`. List only the ingredients that define a dish in `needs` (usually three to six); leave out what every kitchen is assumed to have, such as salt, pepper and water. `optional` extras never block a dish or reach the shopping list. Every dish also needs a `cuisine` and a `kind` of meal, which the "For you" suggestions use.
+
+Each new dish also needs:
+
+- an entry in `EQUIPMENT_NEEDED` in `src/lib/equipment.ts` (an empty list if it needs nothing but a knife and a bowl);
+- ingredient ids that exist in `src/lib/ingredients.ts`. Add a new ingredient there first, with the aliases people write on labels (`"pitta bread"`, `"oat drink"`), and if it is meat, fish, dairy, egg, gluten, nuts or soy, list it in `src/lib/diet.ts` so diets and allergies rule it out.
+
+Keep dish ids stable, because saved likes and dislikes are stored by id. `npm test` checks the catalog: known ingredients, unique ids and names, equipment for every dish, and that every ingredient name, id and alias still resolves to its own ingredient.
+
 ## Current limits
 
 - Data lives in the browser on one device. There are no accounts and nothing syncs between devices yet.
-- The dish catalog is a fixed list of about 120 dishes in code.
+- The dish catalog is a fixed list of about 775 dishes in code.
 - Stock is in/out per ingredient; amounts are notes and are not used when matching recipes.
 - There are no accounts and no scan passcode. `/api/scan` is guarded by Vercel BotID (`src/instrumentation-client.ts` and `checkBotId()` in the route), an invisible check that the request comes from the app in a real browser, so scans can't be scripted. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes. BotID only works on Vercel; in local development every request counts as human.
 - The supermarket finder on the Shop page needs `GOOGLE_MAPS_API_KEY` (a Google Maps Platform key with the Places API (New) turned on); until it is set, the finder says it is not set up. Each search is a billed Places request, so restrict the key to the Places API and set a daily quota in Google Cloud. Locations are sent to Google for the search and are not stored.
