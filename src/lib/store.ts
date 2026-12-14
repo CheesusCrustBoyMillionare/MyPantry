@@ -36,6 +36,8 @@ export interface AppState {
   amazonStore?: string;
   /** Eating style, allergies and foods never eaten; unset until asked, so it can be asked first. */
   diet?: Diet;
+  /** True once the guided setup has been finished. */
+  setupDone?: boolean;
   /** Dishes marked as cooked, newest first. */
   cooked?: CookedEntry[];
 }
@@ -285,5 +287,7 @@ export function setDiet(diet: Diet) {
     return { ...next, discovery: { ...prev, current, batches: undefined } };
   });
 }
+
+export const finishSetup = () => update((s) => ({ ...s, setupDone: true }));
 
 export const setAmazonStore = (id: string) => update((s) => ({ ...s, amazonStore: id }));

@@ -2,6 +2,7 @@
 
 Scan your kitchen with your phone, see what you can cook, and shop for the dishes you like.
 
+- **Setup** – a first-visit guide in four steps: fill the pantry (scan, tick everyday items, or a sample kitchen), say what you don't eat, rate 10 dishes, then see what you can cook tonight.
 - **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
 - **Pantry** – what is in stock, editable by hand, plus the kitchen equipment you have. Dishes that need equipment you lack are left out of suggestions.
 - **Dishes** – first asks what you don't eat (vegetarian, vegan or pescatarian, allergies, foods you never eat) and hides those dishes everywhere; change it later on Pantry. Then mark dishes you like and dislike. "For you" starts with 10: a broad mix of cuisines and kinds of meal. Rated dishes leave the list, and "Show 10 more" adds dishes like the ones you liked, plus a few wildcards.

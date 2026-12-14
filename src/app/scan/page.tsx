@@ -116,7 +116,8 @@ export default function ScanPage() {
   function save() {
     if (keeping.length > 0) addToPantry(keeping.map((i) => ({ name: i.name, quantity: i.quantity, location })));
     if (keepingKit.length > 0) addEquipment(keepingKit.map((k) => k.id));
-    router.push("/pantry");
+    // Opened from the guided setup: carry on with it.
+    router.push(new URLSearchParams(window.location.search).get("next") === "setup" ? "/setup?step=diet" : "/pantry");
   }
 
   return (
