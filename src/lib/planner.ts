@@ -1,15 +1,21 @@
 import { DISHES, type Dish } from "./dishes";
-import { resolveIngredient } from "./ingredients";
+import { ingredientGroup, resolveIngredient } from "./ingredients";
 
 export type Preference = "like" | "dislike";
 export type Preferences = Record<string, Preference | undefined>;
 
-/** The set of known ingredient ids covered by a list of free-text item names. */
+/**
+ * The set of known ingredient ids covered by a list of free-text item names. A specific
+ * kind also covers its general ingredient: penne in the pantry means there is pasta.
+ */
 export function stockFrom(names: string[]): Set<string> {
   const stock = new Set<string>();
   for (const name of names) {
     const id = resolveIngredient(name);
-    if (id) stock.add(id);
+    if (!id) continue;
+    stock.add(id);
+    const group = ingredientGroup(id);
+    if (group) stock.add(group);
   }
   return stock;
 }

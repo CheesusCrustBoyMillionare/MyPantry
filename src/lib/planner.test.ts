@@ -3,7 +3,7 @@ import { DISHES, type Dish } from "./dishes";
 import { isIngredientId, resolveIngredient } from "./ingredients";
 import { planShopping, stockFrom, whatCanIMake } from "./planner";
 
-const dish = (id: string, needs: string[], minutes = 10): Dish => ({ id, name: id, emoji: "", minutes, needs, method: "" });
+const dish = (id: string, needs: string[], minutes = 10): Dish => ({ id, name: id, emoji: "", minutes, needs, method: "", cuisine: "British", kind: "Pasta" });
 
 describe("catalog", () => {
   it("only references known ingredients, with unique dish ids", () => {
@@ -17,18 +17,32 @@ describe("resolveIngredient", () => {
     ["Cherry Tomatoes", "tomato"],
     ["2 x Chopped tomatoes (400g)", "canned-tomatoes"],
     ["Coconut milk", "coconut-milk"],
-    ["organic whole milk", "milk"],
-    ["Extra virgin olive oil", "oil"],
+    ["organic whole milk", "whole-milk"],
+    ["Milk", "milk"],
+    ["Extra virgin olive oil", "olive-oil"],
+    ["Cooking oil", "oil"],
+    ["Penne pasta", "penne"],
     ["free range eggs", "egg"],
-    ["Spaghetti", "pasta"],
+    ["Spaghetti", "spaghetti"],
+    ["Pasta", "pasta"],
     ["Potatoes", "potato"],
     ["red peppers", "bell-pepper"],
-    ["Chicken stock cubes", "stock"],
+    ["Chicken stock cubes", "chicken-stock"],
+    ["Stock cubes", "stock"],
+    ["Arborio rice", "risotto-rice"],
   ])("%s -> %s", (text, id) => expect(resolveIngredient(text)).toBe(id));
 
   it("returns null for things it does not know", () => {
     expect(resolveIngredient("dishwasher tablets")).toBeNull();
     expect(resolveIngredient("  ")).toBeNull();
+  });
+});
+
+describe("stockFrom", () => {
+  it("counts a specific kind as its general ingredient too, but not the other way round", () => {
+    const stock = stockFrom(["Penne", "Olive oil", "Rice"]);
+    expect([...stock].sort()).toEqual(["oil", "olive-oil", "pasta", "penne", "rice"]);
+    expect(stock.has("risotto-rice")).toBe(false);
   });
 });
 

@@ -6,6 +6,8 @@ export interface Ingredient {
   category: Category;
   /** Other names people (or the photo scan) might use for the same thing. */
   aliases?: string[];
+  /** For a specific kind, the general ingredient it is one of ("olive-oil" is a kind of "oil"). */
+  group?: string;
 }
 
 const def = (
@@ -13,9 +15,9 @@ const def = (
   rows: Array<[id: string, name: string, aliases?: string[]]>,
 ): Ingredient[] => rows.map(([id, name, aliases]) => ({ id, name, category, aliases }));
 
-export const INGREDIENTS: Ingredient[] = [
+const GENERAL: Ingredient[] = [
   ...def("Produce", [
-    ["onion", "Onions", ["red onion", "white onion", "brown onion", "shallot"]],
+    ["onion", "Onions", ["brown onion", "white onion", "yellow onion"]],
     ["garlic", "Garlic", ["garlic clove", "garlic bulb"]],
     ["tomato", "Tomatoes", ["cherry tomato", "fresh tomato", "plum tomato"]],
     ["potato", "Potatoes", ["baking potato", "new potato"]],
@@ -34,143 +36,338 @@ export const INGREDIENTS: Ingredient[] = [
     ["basil", "Basil", ["fresh basil"]],
     ["courgette", "Courgettes", ["zucchini"]],
     ["aubergine", "Aubergines", ["eggplant"]],
-    ["cauliflower", "Cauliflower"],
-    ["cabbage", "Cabbage", ["red cabbage", "white cabbage", "savoy cabbage"]],
-    ["leek", "Leeks"],
-    ["celery", "Celery", ["celery stick", "celery stalk"]],
     ["sweet-potato", "Sweet potatoes", ["yam"]],
-    ["squash", "Squash", ["butternut squash", "butternut", "pumpkin"]],
+    ["butternut-squash", "Butternut squash", ["squash", "pumpkin", "butternut"]],
+    ["cabbage", "Cabbage", ["white cabbage", "red cabbage", "savoy cabbage", "coleslaw mix"]],
+    ["cauliflower", "Cauliflower"],
+    ["celery", "Celery"],
+    ["leek", "Leeks"],
+    ["green-beans", "Green beans", ["fine beans", "runner beans", "string beans", "french beans"]],
+    ["apple", "Apples", ["bramley apple", "cooking apple"]],
+    ["berries", "Berries", ["mixed berries", "frozen berries", "summer fruits"]],
+    ["lime", "Limes"],
+    ["chilli", "Fresh chillies", ["red chilli", "green chilli", "jalapeno", "chilli pepper", "chili pepper", "bird eye chilli", "chillies", "chili", "chilies"]],
+    ["coriander", "Coriander", ["cilantro", "fresh coriander"]],
+    ["parsley", "Parsley", ["flat leaf parsley"]],
+    ["mint", "Mint", ["fresh mint"]],
+    ["tofu", "Tofu", ["firm tofu", "silken tofu", "bean curd"]],
     ["parsnip", "Parsnips"],
-    ["green-beans", "Green beans", ["french beans", "fine beans", "runner beans"]],
     ["asparagus", "Asparagus"],
     ["beetroot", "Beetroot", ["beet"]],
-    ["fresh-chilli", "Fresh chillies", ["chilli", "chillies", "chili", "chilies", "red chilli", "green chilli", "jalapeno"]],
-    ["lime", "Limes"],
     ["orange", "Oranges", ["satsuma", "clementine", "mandarin", "tangerine"]],
-    ["apple", "Apples", ["cooking apple", "eating apple"]],
-    ["berries", "Berries", ["strawberry", "blueberry", "raspberry", "blackberry", "mixed berries"]],
     ["pineapple", "Pineapple", ["tinned pineapple"]],
     ["mango", "Mango"],
-    ["coriander", "Coriander", ["cilantro", "fresh coriander"]],
-    ["parsley", "Parsley", ["flat leaf parsley", "fresh parsley"]],
-    ["mint", "Mint", ["fresh mint"]],
     ["mixed-veg", "Mixed vegetables", ["frozen vegetables", "frozen veg", "mixed veg", "stir fry vegetables"]],
   ]),
   ...def("Dairy & eggs", [
     ["egg", "Eggs"],
-    ["milk", "Milk", ["whole milk", "semi skimmed milk", "skimmed milk", "oat milk", "almond milk", "rice milk", "oat drink", "soya drink", "soy drink", "almond drink"]],
+    ["milk", "Milk", ["cow milk"]],
     ["butter", "Butter", ["margarine"]],
-    ["cheese", "Cheese", ["cheddar", "cheddar cheese", "grated cheese", "shredded cheese", "red leicester", "gruyere", "gouda", "edam", "emmental", "monterey jack"]],
+    ["cheese", "Cheese", ["grated cheese", "shredded cheese", "hard cheese"]],
     ["mozzarella", "Mozzarella"],
     ["parmesan", "Parmesan", ["parmigiano", "grana padano", "pecorino"]],
     ["feta", "Feta", ["feta cheese"]],
-    ["cream", "Cream", ["double cream", "single cream", "heavy cream"]],
-    ["yoghurt", "Yoghurt", ["yogurt", "greek yoghurt", "greek yogurt", "natural yoghurt", "plain yoghurt"]],
-    ["cream-cheese", "Cream cheese", ["soft cheese", "philadelphia", "mascarpone"]],
-    ["soured-cream", "Soured cream", ["sour cream", "creme fraiche"]],
+    ["cream", "Cream", ["fresh cream"]],
+    ["yoghurt", "Yoghurt", ["yogurt"]],
     ["halloumi", "Halloumi"],
-    ["ricotta", "Ricotta", ["cottage cheese"]],
     ["paneer", "Paneer", ["paneer cheese"]],
+    ["cream-cheese", "Cream cheese", ["soft cheese", "philadelphia", "mascarpone"]],
+    ["ricotta", "Ricotta", ["cottage cheese"]],
     ["ice-cream", "Ice cream", ["vanilla ice cream", "gelato"]],
   ]),
   ...def("Meat & fish", [
-    ["chicken", "Chicken", ["chicken breast", "chicken thigh", "chicken fillet"]],
+    ["chicken", "Chicken", ["chicken fillet", "whole chicken"]],
     ["minced-beef", "Minced beef", ["ground beef", "beef mince", "mince"]],
     ["bacon", "Bacon", ["pancetta", "lardons"]],
     ["sausage", "Sausages", ["frankfurter", "hot dog", "chipolata", "bratwurst"]],
     ["salmon", "Salmon", ["salmon fillet"]],
     ["tuna", "Tinned tuna", ["tuna", "canned tuna", "tuna steak", "tuna in tomato sauce"]],
-    ["ham", "Ham", ["cooked ham", "gammon"]],
-    ["beef", "Beef", ["steak", "stewing beef", "diced beef", "sirloin", "rump", "ribeye", "brisket"]],
-    ["pork", "Pork", ["pork chop", "pork belly", "pork mince", "minced pork", "spare ribs"]],
-    ["lamb", "Lamb", ["lamb chop", "lamb mince", "minced lamb"]],
-    ["turkey", "Turkey", ["turkey mince", "minced turkey"]],
+    ["beef", "Beef steak", ["steak", "beef", "diced beef", "stewing beef", "braising steak", "sirloin", "rump steak", "frying steak", "rump", "ribeye", "brisket"]],
+    ["pork", "Pork", ["pork chop", "pork loin", "pork shoulder", "pork mince", "minced pork", "pork belly", "spare ribs"]],
+    ["lamb", "Lamb", ["lamb chop", "lamb mince", "minced lamb", "lamb shoulder", "diced lamb", "leg of lamb"]],
     ["chorizo", "Chorizo"],
+    ["prawns", "Prawns", ["shrimp", "king prawn", "tiger prawn"]],
+    ["white-fish", "White fish", ["cod", "haddock", "pollock", "hake", "basa", "fish fillet", "white fish fillet", "tilapia", "plaice", "sea bass", "coley"]],
+    ["ham", "Ham", ["cooked ham", "gammon"]],
+    ["turkey", "Turkey", ["turkey mince", "minced turkey"]],
     ["salami", "Salami", ["pepperoni"]],
-    ["white-fish", "White fish", ["cod", "haddock", "pollock", "hake", "basa", "tilapia", "plaice", "sea bass", "coley", "fish fillet"]],
     ["smoked-salmon", "Smoked salmon"],
     ["smoked-fish", "Smoked fish", ["smoked haddock", "smoked mackerel", "kipper", "smoked trout"]],
-    ["prawns", "Prawns", ["shrimp"]],
     ["sardines", "Sardines", ["pilchard", "mackerel", "sardines in tomato sauce", "pilchards in tomato sauce", "mackerel in tomato sauce"]],
     ["anchovies", "Anchovies", ["anchovy"]],
     ["fish-fingers", "Fish fingers", ["fish finger"]],
   ]),
   ...def("Cupboard", [
-    ["pasta", "Pasta", ["spaghetti", "penne", "fusilli", "macaroni", "linguine", "tagliatelle", "fettuccine", "pappardelle", "farfalle", "rigatoni", "orzo"]],
-    ["rice", "Rice", ["basmati rice", "long grain rice", "jasmine rice", "risotto rice", "arborio rice"]],
-    ["noodles", "Noodles", ["egg noodle", "rice noodle", "ramen", "udon", "vermicelli", "soba"]],
-    ["bread", "Bread", ["loaf", "sliced bread", "sourdough", "toast", "garlic bread"]],
-    ["tortilla", "Tortilla wraps", ["tortilla", "wrap", "flour tortilla", "taco shell", "fajita wrap"]],
-    ["flour", "Flour", ["plain flour", "all purpose flour", "self raising flour"]],
+    ["pasta", "Pasta", ["dried pasta", "pappardelle"]],
+    ["rice", "Rice"],
+    ["noodles", "Noodles"],
+    ["bread", "Bread", ["loaf", "sliced bread", "toast", "garlic bread"]],
+    ["pitta", "Pitta bread", ["pitta", "pita", "pita bread", "flatbread", "chapati", "roti"]],
+    ["naan", "Naan bread", ["naan", "nan bread"]],
+    ["burger-buns", "Burger buns", ["burger bun", "bread roll", "brioche bun", "bap", "hot dog roll", "bun", "hot dog bun", "bagel", "english muffin"]],
+    ["lasagne-sheets", "Lasagne sheets", ["lasagne", "lasagna", "lasagna sheet", "cannelloni"]],
+    ["gnocchi", "Gnocchi"],
+    ["couscous", "Couscous", ["cous cous"]],
+    ["breadcrumbs", "Breadcrumbs", ["panko", "dried breadcrumbs", "bread crumb"]],
+    ["puff-pastry", "Pastry", ["puff pastry", "shortcrust pastry", "ready rolled pastry", "pastry sheet", "filo", "phyllo", "pie crust"]],
+    ["tortilla-chips", "Tortilla chips", ["nachos", "corn chips", "taco chips"]],
+    ["tortilla", "Tortilla wraps", ["tortilla", "wrap", "taco shell"]],
+    ["flour", "Flour"],
     ["oats", "Oats", ["porridge oats", "rolled oats", "muesli", "granola", "oatmeal"]],
-    ["oil", "Cooking oil", ["oil", "olive oil", "vegetable oil", "sunflower oil", "rapeseed oil"]],
+    ["oil", "Cooking oil", ["oil"]],
     ["soy-sauce", "Soy sauce", ["tamari", "soya sauce"]],
     ["canned-tomatoes", "Tinned tomatoes", ["canned tomato", "chopped tomato", "tinned tomato", "passata", "tomato sauce", "pasta sauce", "tinned plum tomato", "canned plum tomato"]],
     ["chickpeas", "Chickpeas", ["garbanzo bean", "chick pea"]],
     ["kidney-beans", "Kidney beans"],
     ["black-beans", "Black beans"],
-    ["lentils", "Lentils", ["red lentil", "green lentil", "split pea", "dal", "dhal"]],
+    ["lentils", "Lentils", ["split pea", "dal", "dhal"]],
     ["coconut-milk", "Coconut milk", ["coconut cream"]],
-    ["curry-paste", "Curry paste", ["curry powder", "curry sauce", "tikka masala paste", "tikka paste", "korma paste", "madras paste", "jalfrezi paste", "rogan josh paste", "balti paste", "massaman paste", "tandoori paste", "garam masala", "tikka masala sauce", "korma sauce"]],
-    ["chilli-powder", "Chilli powder", ["chili powder", "chilli flakes", "chili flakes", "taco seasoning", "fajita seasoning", "cajun seasoning", "jerk seasoning", "cayenne", "chipotle", "red pepper flakes", "crushed chilli"]],
-    ["stock", "Stock", ["stock cube", "chicken stock", "vegetable stock", "beef stock", "broth", "bouillon"]],
+    ["curry-paste", "Curry paste", ["curry sauce", "madras paste", "jalfrezi paste", "rogan josh paste", "balti paste", "massaman paste", "tandoori paste", "tikka masala sauce", "korma sauce"]],
+    ["chilli-powder", "Chilli powder", ["chili powder", "taco seasoning", "fajita seasoning", "cajun seasoning", "jerk seasoning", "chipotle"]],
+    ["stock", "Stock", ["stock cube", "stock pot", "broth", "bouillon"]],
     ["sweetcorn", "Sweetcorn", ["corn", "tinned sweetcorn"]],
     ["peas", "Peas", ["frozen peas", "garden peas", "sugar snap pea", "mangetout"]],
     ["mayonnaise", "Mayonnaise", ["mayo"]],
     ["pesto", "Pesto"],
-    ["honey", "Honey", ["maple syrup", "golden syrup", "agave"]],
-    ["sugar", "Sugar", ["caster sugar", "brown sugar", "icing sugar", "granulated sugar", "demerara"]],
+    ["honey", "Honey", ["runny honey"]],
+    ["sugar", "Sugar", ["demerara"]],
+    ["chocolate", "Chocolate"],
+    ["peanut-butter", "Peanut butter", ["nut butter", "almond butter"]],
+    ["baked-beans", "Baked beans", ["beans in tomato sauce"]],
+    ["white-beans", "White beans", ["white kidney bean"]],
+    ["olives", "Olives"],
+    ["fish-sauce", "Fish sauce", ["nam pla"]],
+    ["vinegar", "Vinegar"],
+    ["ketchup", "Ketchup", ["tomato ketchup", "brown sauce"]],
+    ["mustard", "Mustard"],
+    ["cumin", "Cumin", ["ground cumin", "cumin seeds"]],
+    ["paprika", "Paprika"],
+    ["cinnamon", "Cinnamon", ["ground cinnamon", "cinnamon stick"]],
+    ["mixed-herbs", "Dried herbs", ["mixed herbs", "dried herbs", "italian herbs", "herbes de provence", "italian seasoning", "dill"]],
     ["baking-powder", "Baking powder", ["bicarbonate of soda", "baking soda", "bicarb", "bicarbonate"]],
-    ["cocoa", "Cocoa powder", ["cocoa", "cacao", "drinking chocolate", "hot chocolate"]],
-    ["chocolate", "Chocolate", ["dark chocolate", "milk chocolate", "white chocolate", "chocolate chip", "chocolate bar", "cooking chocolate"]],
     ["chocolate-spread", "Chocolate spread", ["nutella", "chocolate hazelnut spread"]],
     ["jam", "Jam", ["marmalade", "strawberry jam", "raspberry jam", "preserve", "lemon curd"]],
-    ["peanut-butter", "Peanut butter", ["nut butter", "almond butter"]],
     ["nuts", "Nuts", ["walnut", "almond", "cashew", "pecan", "hazelnut", "peanut", "pistachio", "pine nut"]],
     ["tahini", "Tahini", ["sesame paste"]],
-    ["vinegar", "Vinegar", ["malt vinegar", "cider vinegar", "balsamic vinegar", "balsamic", "wine vinegar", "rice vinegar"]],
-    ["mustard", "Mustard", ["dijon", "wholegrain mustard", "english mustard"]],
-    ["ketchup", "Ketchup", ["tomato ketchup", "brown sauce"]],
-    ["bbq-sauce", "BBQ sauce", ["barbecue sauce", "barbeque sauce", "bbq"]],
     ["hot-sauce", "Hot sauce", ["chilli sauce", "sweet chilli sauce", "sriracha", "tabasco", "peri peri sauce", "buffalo sauce", "harissa"]],
+    ["bbq-sauce", "BBQ sauce", ["barbecue sauce", "barbeque sauce", "bbq"]],
     ["tomato-puree", "Tomato puree", ["tomato paste"]],
     ["salsa", "Salsa", ["tomato salsa", "pico de gallo", "taco sauce"]],
-    ["tortilla-chips", "Tortilla chips", ["corn chips", "nacho chips", "taco chips", "nachos"]],
-    ["breadcrumbs", "Breadcrumbs", ["panko", "bread crumb"]],
-    ["couscous", "Couscous", ["pearl couscous"]],
     ["quinoa", "Quinoa"],
     ["bulgur", "Bulgur wheat", ["bulgar wheat", "cracked wheat"]],
     ["barley", "Pearl barley", ["barley"]],
     ["polenta", "Polenta", ["cornmeal"]],
-    ["gnocchi", "Gnocchi"],
-    ["lasagne-sheets", "Lasagne sheets", ["lasagna sheets", "lasagne pasta", "cannelloni"]],
-    ["baked-beans", "Baked beans", ["beans in tomato sauce"]],
-    ["white-beans", "White beans", ["cannellini bean", "butter bean", "haricot bean", "white kidney bean", "borlotti bean"]],
-    ["tofu", "Tofu", ["bean curd"]],
     ["miso", "Miso paste", ["miso"]],
     ["dried-fruit", "Dried fruit", ["raisin", "sultana", "currant", "dried cranberry", "dried apricot", "dried fig", "prune"]],
-    ["flatbread", "Flatbreads", ["naan", "naan bread", "pitta", "pitta bread", "pita", "pita bread", "chapati", "roti"]],
-    ["bread-rolls", "Bread rolls", ["bun", "burger bun", "hot dog bun", "bap", "bagel", "english muffin", "baguette", "ciabatta"]],
-    ["pastry", "Pastry", ["puff pastry", "shortcrust pastry", "filo", "phyllo", "pie crust"]],
     ["pizza-base", "Pizza bases", ["pizza dough", "pizza crust"]],
     ["yeast", "Yeast", ["dried yeast", "fast action yeast"]],
     ["cornflour", "Cornflour", ["corn flour", "cornstarch", "corn starch"]],
-    ["cumin", "Cumin", ["ground cumin", "cumin seed"]],
-    ["paprika", "Paprika", ["smoked paprika"]],
-    ["cinnamon", "Cinnamon", ["ground cinnamon", "cinnamon stick"]],
-    ["mixed-herbs", "Dried herbs", ["mixed herbs", "oregano", "thyme", "rosemary", "sage", "italian seasoning", "herbes de provence", "bay leaf", "bay leaves", "dried basil", "dill"]],
-    ["olives", "Olives", ["black olive", "green olive", "kalamata olive"]],
     ["biscuits", "Biscuits", ["digestive", "graham cracker", "ginger nut", "rich tea"]],
-    // Salt and pepper are assumed to be in every kitchen, so no dish needs them. They are listed
-    // so that "black pepper" is not mistaken for bell peppers (the alias "pepper" above).
     ["salt-pepper", "Salt and pepper", ["salt", "black pepper", "white pepper", "peppercorn", "sea salt"]],
   ]),
 ];
 
+/**
+ * Specific kinds of a general ingredient. A dish that needs the general one (pasta) can be
+ * made with any of its kinds (penne), so the pantry and the photo scan can be specific.
+ */
+const VARIETIES: Record<string, Array<[id: string, name: string, aliases?: string[]]>> = {
+  "onion": [
+    ["red-onion", "Red onions", ["red onion"]],
+    ["shallot", "Shallots"],
+  ],
+  "berries": [
+    ["strawberries", "Strawberries", ["strawberry"]],
+    ["raspberries", "Raspberries", ["raspberry"]],
+    ["blueberries", "Blueberries", ["blueberry"]],
+    ["blackberries", "Blackberries", ["blackberry"]],
+  ],
+  "milk": [
+    ["whole-milk", "Whole milk", ["full fat milk"]],
+    ["semi-skimmed-milk", "Semi-skimmed milk", ["semi skimmed milk"]],
+    ["skimmed-milk", "Skimmed milk", ["skim milk"]],
+    ["oat-milk", "Oat milk", ["oat drink"]],
+    ["soy-milk", "Soy milk", ["soya milk", "soya drink", "soy drink"]],
+    ["almond-milk", "Almond milk", ["almond drink"]],
+  ],
+  "cheese": [
+    ["cheddar", "Cheddar", ["cheddar cheese", "mature cheddar"]],
+    ["red-leicester", "Red Leicester"],
+    ["gruyere", "Gruyère", ["gruyere cheese", "emmental", "comte"]],
+    ["monterey-jack", "Monterey Jack", ["jack cheese", "colby jack"]],
+    ["gouda", "Gouda", ["edam"]],
+  ],
+  "cream": [
+    ["double-cream", "Double cream", ["heavy cream", "whipping cream"]],
+    ["single-cream", "Single cream", ["light cream", "half and half"]],
+  ],
+  "yoghurt": [
+    ["greek-yoghurt", "Greek yoghurt", ["greek yogurt"]],
+    ["natural-yoghurt", "Natural yoghurt", ["plain yogurt", "plain yoghurt", "natural yogurt"]],
+    ["sour-cream", "Sour cream", ["soured cream"]],
+    ["creme-fraiche", "Crème fraîche", ["creme fraiche"]],
+  ],
+  "chicken": [
+    ["chicken-breast", "Chicken breasts", ["chicken breast"]],
+    ["chicken-thigh", "Chicken thighs", ["chicken thigh"]],
+    ["chicken-drumstick", "Chicken drumsticks", ["chicken leg", "chicken drumstick"]],
+    ["chicken-wings", "Chicken wings", ["chicken wing"]],
+  ],
+  "pasta": [
+    ["spaghetti", "Spaghetti"],
+    ["penne", "Penne"],
+    ["fusilli", "Fusilli"],
+    ["macaroni", "Macaroni"],
+    ["linguine", "Linguine"],
+    ["tagliatelle", "Tagliatelle", ["fettuccine"]],
+    ["farfalle", "Farfalle", ["bow tie pasta"]],
+    ["rigatoni", "Rigatoni"],
+    ["orzo", "Orzo"],
+  ],
+  "rice": [
+    ["basmati-rice", "Basmati rice", ["basmati"]],
+    ["long-grain-rice", "Long grain rice", ["easy cook rice"]],
+    ["jasmine-rice", "Jasmine rice", ["thai fragrant rice"]],
+    ["risotto-rice", "Risotto rice", ["arborio rice", "arborio", "carnaroli"]],
+    ["brown-rice", "Brown rice", ["wholegrain rice"]],
+    ["paella-rice", "Paella rice", ["bomba rice"]],
+  ],
+  "noodles": [
+    ["egg-noodles", "Egg noodles", ["egg noodle"]],
+    ["rice-noodles", "Rice noodles", ["rice noodle", "vermicelli", "pad thai noodle"]],
+    ["udon", "Udon noodles", ["udon"]],
+    ["ramen-noodles", "Ramen noodles", ["ramen", "instant noodle"]],
+    ["soba", "Soba noodles", ["soba"]],
+  ],
+  "bread": [
+    ["white-bread", "White bread", ["white loaf", "sliced white"]],
+    ["wholemeal-bread", "Wholemeal bread", ["brown bread", "whole wheat bread", "wholemeal"]],
+    ["sourdough", "Sourdough", ["sourdough bread"]],
+    ["baguette", "Baguette", ["french stick"]],
+    ["ciabatta", "Ciabatta"],
+  ],
+  "tortilla": [
+    ["flour-tortilla", "Flour tortillas", ["flour tortilla", "plain wrap"]],
+    ["corn-tortilla", "Corn tortillas", ["corn tortilla"]],
+    ["wholemeal-wrap", "Wholemeal wraps", ["wholemeal wrap"]],
+  ],
+  "flour": [
+    ["plain-flour", "Plain flour", ["all purpose flour"]],
+    ["self-raising-flour", "Self-raising flour", ["self raising flour", "self rising flour"]],
+    ["bread-flour", "Strong bread flour", ["strong flour", "bread flour"]],
+    ["wholemeal-flour", "Wholemeal flour", ["whole wheat flour"]],
+  ],
+  "oil": [
+    ["olive-oil", "Olive oil", ["extra virgin olive oil", "light olive oil"]],
+    ["vegetable-oil", "Vegetable oil", ["rapeseed oil", "canola oil"]],
+    ["sunflower-oil", "Sunflower oil"],
+    ["avocado-oil", "Avocado oil"],
+    ["sesame-oil", "Sesame oil", ["toasted sesame oil"]],
+    ["coconut-oil", "Coconut oil"],
+    ["peanut-oil", "Peanut oil", ["groundnut oil"]],
+  ],
+  "lentils": [
+    ["red-lentils", "Red lentils", ["red lentil", "split red lentil"]],
+    ["green-lentils", "Green lentils", ["green lentil", "brown lentil"]],
+    ["puy-lentils", "Puy lentils", ["puy lentil", "beluga lentil"]],
+  ],
+  "curry-paste": [
+    ["curry-powder", "Curry powder", ["madras powder"]],
+    ["tikka-paste", "Tikka masala paste", ["tikka paste", "tikka masala paste"]],
+    ["korma-paste", "Korma paste"],
+    ["thai-red-curry-paste", "Thai red curry paste", ["red curry paste"]],
+    ["thai-green-curry-paste", "Thai green curry paste", ["green curry paste"]],
+    ["garam-masala", "Garam masala"],
+  ],
+  "chilli-powder": [
+    ["chilli-flakes", "Chilli flakes", ["chili flakes", "red pepper flakes", "crushed chillies", "crushed chilli"]],
+    ["cayenne", "Cayenne pepper", ["cayenne"]],
+  ],
+  "stock": [
+    ["chicken-stock", "Chicken stock", ["chicken broth", "chicken stock cube"]],
+    ["vegetable-stock", "Vegetable stock", ["vegetable broth", "veg stock"]],
+    ["beef-stock", "Beef stock", ["beef broth"]],
+    ["fish-stock", "Fish stock"],
+  ],
+  "honey": [
+    ["maple-syrup", "Maple syrup"],
+    ["golden-syrup", "Golden syrup"],
+    ["agave-syrup", "Agave syrup", ["agave"]],
+  ],
+  "sugar": [
+    ["caster-sugar", "Caster sugar", ["superfine sugar"]],
+    ["granulated-sugar", "Granulated sugar", ["white sugar"]],
+    ["brown-sugar", "Brown sugar", ["light brown sugar", "dark brown sugar", "demerara sugar", "muscovado"]],
+    ["icing-sugar", "Icing sugar", ["powdered sugar", "confectioners sugar"]],
+  ],
+  "chocolate": [
+    ["dark-chocolate", "Dark chocolate", ["plain chocolate"]],
+    ["milk-chocolate", "Milk chocolate"],
+    ["chocolate-chips", "Chocolate chips", ["choc chips"]],
+    ["cocoa", "Cocoa powder", ["cocoa", "cacao", "drinking chocolate", "hot chocolate"]],
+  ],
+  "white-beans": [
+    ["cannellini-beans", "Cannellini beans"],
+    ["butter-beans", "Butter beans", ["lima beans"]],
+    ["haricot-beans", "Haricot beans", ["navy beans"]],
+    ["borlotti-beans", "Borlotti beans"],
+  ],
+  "olives": [
+    ["black-olives", "Black olives"],
+    ["green-olives", "Green olives"],
+    ["kalamata-olives", "Kalamata olives", ["kalamata"]],
+  ],
+  "vinegar": [
+    ["white-wine-vinegar", "White wine vinegar"],
+    ["red-wine-vinegar", "Red wine vinegar"],
+    ["cider-vinegar", "Cider vinegar", ["apple cider vinegar"]],
+    ["rice-vinegar", "Rice vinegar", ["rice wine vinegar"]],
+    ["balsamic-vinegar", "Balsamic vinegar", ["balsamic"]],
+    ["malt-vinegar", "Malt vinegar"],
+  ],
+  "mustard": [
+    ["dijon-mustard", "Dijon mustard", ["dijon"]],
+    ["english-mustard", "English mustard"],
+    ["wholegrain-mustard", "Wholegrain mustard"],
+    ["yellow-mustard", "Yellow mustard", ["american mustard"]],
+  ],
+  "paprika": [
+    ["smoked-paprika", "Smoked paprika", ["pimenton"]],
+    ["sweet-paprika", "Sweet paprika"],
+  ],
+  "mixed-herbs": [
+    ["oregano", "Oregano", ["dried oregano"]],
+    ["thyme", "Thyme", ["dried thyme"]],
+    ["rosemary", "Rosemary", ["dried rosemary"]],
+    ["sage", "Sage", ["dried sage"]],
+    ["bay-leaves", "Bay leaves", ["bay leaf"]],
+    ["dried-basil", "Dried basil"],
+    ["dried-parsley", "Dried parsley"],
+  ],
+};
+
+export const INGREDIENTS: Ingredient[] = [
+  ...GENERAL,
+  ...Object.entries(VARIETIES).flatMap(([group, rows]) => {
+    const parent = GENERAL.find((i) => i.id === group)!;
+    return rows.map(([id, name, aliases]) => ({ id, name, aliases, category: parent.category, group }));
+  }),
+];
+
 const BY_ID = new Map(INGREDIENTS.map((i) => [i.id, i]));
+
+/** The general ingredient a specific kind belongs to ("penne" -> "pasta"), if any. */
+export const ingredientGroup = (id: string): string | undefined => BY_ID.get(id)?.group;
+
+/** The specific kinds of a general ingredient ("pasta" -> spaghetti, penne…). */
+export const ingredientKinds = (id: string): Ingredient[] => INGREDIENTS.filter((i) => i.group === id);
+
+/** True when having `have` covers a recipe's `need`: the same ingredient, or a kind of it. */
+export const covers = (have: string, need: string): boolean => have === need || BY_ID.get(have)?.group === need;
 
 export const ingredientName = (id: string): string => BY_ID.get(id)?.name ?? id;
 export const isIngredientId = (id: string): boolean => BY_ID.has(id);
+export const ingredientCategory = (id: string): Category | undefined => BY_ID.get(id)?.category;
 
 /** Lowercase, letters only, crude singular: "Cherry Tomatoes!" -> "cherry tomato". */
 export function normalise(text: string): string {
@@ -183,9 +380,10 @@ export function normalise(text: string): string {
     .join(" ");
 }
 
-const TERMS: Array<{ term: string; id: string }> = INGREDIENTS.flatMap((i) =>
-  [i.name, i.id.replace(/-/g, " "), ...(i.aliases ?? [])].map((t) => ({ term: normalise(t), id: i.id })),
-).sort((a, b) => b.term.length - a.term.length);
+// Longest term first; on a tie the specific kind wins, so "penne pasta" is penne.
+const TERMS: Array<{ term: string; id: string; specific: boolean }> = INGREDIENTS.flatMap((i) =>
+  [i.name, i.id.replace(/-/g, " "), ...(i.aliases ?? [])].map((t) => ({ term: normalise(t), id: i.id, specific: !!i.group })),
+).sort((a, b) => b.term.length - a.term.length || Number(b.specific) - Number(a.specific));
 
 /**
  * Map free text to a known ingredient, or null. The longest matching term

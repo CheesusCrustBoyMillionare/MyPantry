@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DISHES } from "./dishes";
+import { CUISINES, DISHES, KINDS } from "./dishes";
 import { INGREDIENTS, isIngredientId, resolveIngredient } from "./ingredients";
 import { planShopping, stockFrom, whatCanIMake } from "./planner";
 
@@ -35,27 +35,27 @@ describe("ingredient vocabulary", () => {
     ["black pepper", "salt-pepper"],
     ["sea salt", "salt-pepper"],
     ["red pepper", "bell-pepper"],
-    ["cayenne pepper", "chilli-powder"],
-    ["red chillies", "fresh-chilli"],
-    ["chilli flakes", "chilli-powder"],
+    ["cayenne pepper", "cayenne"],
+    ["red chillies", "chilli"],
+    ["chilli flakes", "chilli-flakes"],
     ["feta cheese", "feta"],
     ["grated mozzarella", "mozzarella"],
     ["cream cheese", "cream-cheese"],
-    ["double cream", "cream"],
-    ["soured cream", "soured-cream"],
+    ["double cream", "double-cream"],
+    ["soured cream", "sour-cream"],
     ["Ben & Jerry's ice cream", "ice-cream"],
-    ["natural yogurt", "yoghurt"],
-    ["oat drink", "milk"],
-    ["almond milk", "milk"],
+    ["natural yogurt", "natural-yoghurt"],
+    ["oat drink", "oat-milk"],
+    ["almond milk", "almond-milk"],
     ["peanut butter", "peanut-butter"],
     ["unsalted butter", "butter"],
     ["chocolate spread", "chocolate-spread"],
-    ["dark chocolate", "chocolate"],
+    ["dark chocolate", "dark-chocolate"],
     ["hot chocolate", "cocoa"],
     ["sweet potatoes", "sweet-potato"],
     ["new potatoes", "potato"],
-    ["butternut squash", "squash"],
-    ["butter beans", "white-beans"],
+    ["butternut squash", "butternut-squash"],
+    ["butter beans", "butter-beans"],
     ["Heinz baked beans", "baked-beans"],
     ["chopped tomatoes", "canned-tomatoes"],
     ["tomato puree", "tomato-puree"],
@@ -68,14 +68,14 @@ describe("ingredient vocabulary", () => {
     ["king prawns", "prawns"],
     ["beef mince", "minced-beef"],
     ["pork sausages", "sausage"],
-    ["rice noodles", "noodles"],
+    ["rice noodles", "rice-noodles"],
     ["lasagne sheets", "lasagne-sheets"],
     ["tortilla wraps", "tortilla"],
     ["tortilla chips", "tortilla-chips"],
-    ["pitta bread", "flatbread"],
-    ["naan bread", "flatbread"],
-    ["burger buns", "bread-rolls"],
-    ["self raising flour", "flour"],
+    ["pitta bread", "pitta"],
+    ["naan bread", "naan"],
+    ["burger buns", "burger-buns"],
+    ["self raising flour", "self-raising-flour"],
     ["cornflour", "cornflour"],
     ["spring onions", "spring-onion"],
     ["baby spinach", "spinach"],
@@ -100,6 +100,13 @@ describe("dish catalog", () => {
       expect(d.emoji.trim(), d.id).not.toBe("");
       expect(d.method.trim(), d.id).not.toBe("");
       expect(Number.isInteger(d.minutes) && d.minutes > 0 && d.minutes <= 480, `${d.id}: ${d.minutes} minutes`).toBe(true);
+    }
+  });
+
+  it("gives every dish a known cuisine and kind of meal", () => {
+    for (const d of DISHES) {
+      expect(CUISINES, `${d.id}: ${d.cuisine}`).toContain(d.cuisine);
+      expect(KINDS, `${d.id}: ${d.kind}`).toContain(d.kind);
     }
   });
 
