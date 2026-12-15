@@ -9,55 +9,68 @@ import { DISHES } from "@/lib/dishes";
 import { dietDishes } from "@/lib/diet";
 import { canCook, cookableDishes } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
-import { planShopping, stockFrom } from "@/lib/planner";
-import { addToShopping, moveCheckedToPantry, removeShoppingItem, setAmazonStore, toggleShoppingItem, useAppState } from "@/lib/store";
+import { planShopping, type ShoppingPlan, stockFrom } from "@/lib/planner";
+import { byAisle } from "@/lib/aisles";
+import { showToast } from "@/components/Toaster";
+import {
+  addToShopping,
+  buyShoppingItem,
+  moveCheckedToPantry,
+  removeShoppingItem,
+  setAmazonStore,
+  useAppState,
+} from "@/lib/store";
 
 const SIZES = [
-  { label: "5 items", max: 5 },
-  { label: "10 items", max: 10 },
-  { label: "15 items", max: 15 },
-  { label: "Everything", max: Infinity },
+  { label: "Up to 5", max: 5 },
+  { label: "Up to 10", max: 10 },
+  { label: "Up to 15", max: 15 },
+  { label: "All", max: 999 },
 ];
 
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 
 export default function ShoppingPage() {
-  const { pantry, prefs, shopping, equipment, diet, amazonStore: storeId } = useAppState();
+  const {
+    pantry,
+    prefs,
+    shopping,
+    equipment,
+    diet,
+    amazonStore: storeId,
+  } = useAppState();
   // Dishes the diet rules out are never planned for, even if they were liked before.
   const suitable = dietDishes(diet);
   const [max, setMax] = useState(10);
   const [manual, setManual] = useState("");
-  // Suggestions start unticked; ticks are kept by ingredient so switching trip size keeps them.
-  const [ticked, setTicked] = useState<ReadonlySet<string>>(new Set());
 
   const likedCount = suitable.filter((d) => prefs[d.id] === "like").length;
-  const plan = planShopping(stockFrom(pantry.map((p) => p.name)), prefs, max, cookableDishes(equipment, suitable));
-  const cantCook = suitable.filter((d) => prefs[d.id] === "like" && !canCook(d, equipment));
+  // What is already on the list counts as bought, so suggestions only cover the rest.
+  const toBuy = shopping.filter((i) => !i.checked);
+  const stock = stockFrom([
+    ...pantry.map((p) => p.name),
+    ...toBuy.map((i) => i.name),
+  ]);
+  const plan = planShopping(
+    stock,
+    prefs,
+    max,
+    cookableDishes(equipment, suitable),
+  );
+  const cantCook = suitable.filter(
+    (d) => prefs[d.id] === "like" && !canCook(d, equipment),
+  );
   const checked = shopping.filter((i) => i.checked).length;
-  const picked = plan.items.filter((i) => ticked.has(i.ingredientId));
-  const allPicked = plan.items.length > 0 && picked.length === plan.items.length;
+  const suggested = plan.items.map((i) => ingredientName(i.ingredientId));
 
   // Going through the list on Amazon: which items have been opened there this visit.
   const store = amazonStore(storeId);
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   // Wait until the browser has followed the link: changing it first would open the next item instead.
-  const markOpened = (id: string) => setTimeout(() => setOpened((current) => new Set(current).add(id)), 0);
-  const toBuy = shopping.filter((i) => !i.checked);
+  const markOpened = (id: string) =>
+    setTimeout(() => setOpened((current) => new Set(current).add(id)), 0);
   const nextOnAmazon = toBuy.find((i) => !opened.has(i.id));
   const openedCount = toBuy.filter((i) => opened.has(i.id)).length;
-
-  function toggleSuggestion(id: string) {
-    setTicked((current) => {
-      const next = new Set(current);
-      if (!next.delete(id)) next.add(id);
-      return next;
-    });
-  }
-
-  function addPicked() {
-    addToShopping(picked.map((i) => ingredientName(i.ingredientId)));
-    setTicked(new Set());
-  }
 
   function addManual(event: React.FormEvent) {
     event.preventDefault();
@@ -65,160 +78,280 @@ export default function ShoppingPage() {
     setManual("");
   }
 
+  // Ticking an item off puts it straight into the pantry.
+  function buy(id: string, name: string) {
+    const undo = buyShoppingItem(id);
+    showToast(`✓ ${name} is in your pantry`, undo);
+  }
+
   return (
     <>
-      <PageHeader title="Shopping">What to buy so you can make the most dishes you like.</PageHeader>
+      <PageHeader title="Shopping">
+        Your list, sorted by aisle, with suggestions for the dishes you like.
+        Tick things off as you buy them and they go into your pantry.
+      </PageHeader>
 
-      <section className="card" aria-labelledby="suggest-heading">
-        <h2 id="suggest-heading" className="text-lg font-semibold">Suggested trip</h2>
-
-        {likedCount === 0 ? (
-          <p className="mt-2 text-sm text-stone-600">
-            <Link href="/dishes" className="font-semibold text-emerald-700 underline">Pick some dishes you like</Link> and the app will work out what to buy.
-          </p>
-        ) : (
-          <>
-            <div role="group" aria-label="Trip size" className="mt-3 flex flex-wrap gap-2">
-              {SIZES.map((s) => (
-                <button key={s.label} aria-pressed={max === s.max} onClick={() => setMax(s.max)} className={`btn min-h-9 px-3 ${max === s.max ? "bg-stone-800 text-white" : "border border-stone-300 bg-white"}`}>
-                  {s.label}
-                </button>
-              ))}
-            </div>
-
-            <p className="mt-3 text-sm text-stone-700">
-              {plan.items.length === 0
-                ? plan.leftOut.length === 0
-                  ? cantCook.length > 0
-                    ? "You can already make every liked dish your equipment allows. Nothing to buy."
-                    : `You can already make all ${likedCount} of your liked dishes. Nothing to buy.`
-                  : "No liked dish fits in a trip this small. Try a bigger trip."
-                : `Buy ${plan.items.length} item${plan.items.length === 1 ? "" : "s"} to add ${plan.unlocked.length} dish${plan.unlocked.length === 1 ? "" : "es"}: ${plan.alreadyMakeable.length + plan.unlocked.length} of your ${likedCount} liked dishes will be makeable.`}
-            </p>
-
-            {plan.items.length > 0 && (
-              <>
-                <button
-                  className="btn-quiet mt-3 min-h-9 px-3 text-sm"
-                  onClick={() => setTicked(allPicked ? new Set() : new Set(plan.items.map((i) => i.ingredientId)))}
-                >
-                  {allPicked ? "Untick all" : "Tick all"}
-                </button>
-                <ul className="mt-2 divide-y divide-stone-100">
-                  {plan.items.map((item) => {
-                    const on = ticked.has(item.ingredientId);
-                    return (
-                      <li key={item.ingredientId}>
-                        <label className="-mx-2 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-stone-50">
-                          <input type="checkbox" className="h-5 w-5 shrink-0 accent-emerald-700" checked={on} onChange={() => toggleSuggestion(item.ingredientId)} />
-                          <span>
-                            <span className="block font-medium">{ingredientName(item.ingredientId)}</span>
-                            <span className="block text-xs text-stone-500">for {item.forDishes.map(dishName).join(", ")}</span>
-                          </span>
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-                <button className="btn-primary mt-3 w-full" disabled={picked.length === 0} onClick={addPicked}>
-                  {picked.length === 0
-                    ? "Tick the items you want"
-                    : allPicked
-                      ? "Add all to my list"
-                      : `Add ${picked.length} item${picked.length === 1 ? "" : "s"} to my list`}
-                </button>
-              </>
-            )}
-            {cantCook.length > 0 && (
-              <p className="mt-3 text-xs text-stone-500">
-                Skipped for your equipment: {cantCook.map((d) => d.name).join(", ")}.{" "}
-                <Link href="/pantry" className="underline">Change equipment</Link>
-              </p>
-            )}
-            {plan.leftOut.length > 0 && plan.items.length > 0 && (
-              <p className="mt-3 text-xs text-stone-500">Not in this trip: {plan.leftOut.map((d) => d.name).join(", ")}.</p>
-            )}
-          </>
-        )}
-      </section>
-
-      <section className="mt-6" aria-labelledby="list-heading">
-        <h2 id="list-heading" className="mb-2 text-lg font-semibold">My list</h2>
+      <section aria-labelledby="list-heading">
+        <h2 id="list-heading" className="mb-2 text-lg font-semibold">
+          My list
+        </h2>
         <form onSubmit={addManual} className="flex gap-2">
-          <input aria-label="Add an item to the list" className="field" placeholder="Add an item" value={manual} onChange={(e) => setManual(e.target.value)} />
-          <button type="submit" className="btn-quiet" disabled={!manual.trim()}>Add</button>
+          <input
+            aria-label="Add an item to the list"
+            className="field"
+            placeholder="Add an item"
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+          />
+          <button type="submit" className="btn-quiet" disabled={!manual.trim()}>
+            Add
+          </button>
         </form>
 
-        {shopping.length === 0 ? (
-          <p className="mt-4 text-center text-sm text-stone-600">Your list is empty.</p>
+        {toBuy.length === 0 ? (
+          <p className="mt-4 text-center text-sm text-stone-600">
+            {checked > 0
+              ? "Everything on your list is bought."
+              : suggested.length > 0
+                ? "Your list is empty. Add from the suggestions below."
+                : "Your list is empty."}
+          </p>
         ) : (
-          <>
-            <ul className="card mt-3 divide-y divide-stone-100 p-0">
-              {shopping.map((item) => (
-                <li key={item.id} className="flex items-center gap-3 px-4">
-                  <label className="flex min-h-11 flex-1 items-center gap-3">
-                    <input type="checkbox" className="h-5 w-5 accent-emerald-700" checked={item.checked} onChange={() => toggleShoppingItem(item.id)} />
-                    <span className={item.checked ? "text-stone-400 line-through" : ""}>{item.name}</span>
-                  </label>
-                  {!item.checked && (
-                    <a
-                      href={amazonSearchUrl(item.name, store)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => markOpened(item.id)}
-                      className={`btn min-h-9 px-2 text-xs ${opened.has(item.id) ? "text-stone-400" : "text-stone-700 hover:bg-amber-50"}`}
-                    >
-                      {opened.has(item.id) ? "✓ Amazon" : "Amazon ↗"}
-                      <span className="sr-only">: find {item.name} on {store.name} (opens in a new tab)</span>
-                    </a>
-                  )}
-                  <button aria-label={`Remove ${item.name}`} className="btn min-h-9 px-2 text-stone-500 hover:bg-stone-100 hover:text-red-700" onClick={() => removeShoppingItem(item.id)}>
-                    ✕
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button className="btn-primary mt-3 w-full" disabled={checked === 0} onClick={moveCheckedToPantry}>
-              {checked === 0 ? "Tick items as you buy them" : `Move ${checked} bought item${checked === 1 ? "" : "s"} to pantry`}
-            </button>
+          <div className="card mt-3 p-0">
+            {byAisle(toBuy, (i) => i.name).map(({ aisle, items }) => (
+              <div key={aisle}>
+                <h3 className="border-b border-stone-100 bg-stone-50 px-4 py-1.5 text-xs font-semibold tracking-wide text-stone-500 uppercase first:rounded-t-2xl">
+                  {aisle}
+                </h3>
+                <ul className="divide-y divide-stone-100">
+                  {items.map((item) => (
+                    <li key={item.id} className="flex items-center gap-3 px-4">
+                      <label className="flex min-h-11 flex-1 items-center gap-3">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 accent-emerald-700"
+                          checked={false}
+                          onChange={() => buy(item.id, item.name)}
+                        />
+                        <span>{item.name}</span>
+                        <span className="sr-only">
+                          : tick when bought to put it in your pantry
+                        </span>
+                      </label>
+                      <a
+                        href={amazonSearchUrl(item.name, store)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => markOpened(item.id)}
+                        className={`btn min-h-9 px-2 text-xs ${opened.has(item.id) ? "text-stone-400" : "text-stone-700 hover:bg-amber-50"}`}
+                      >
+                        {opened.has(item.id) ? "✓ Amazon" : "Amazon ↗"}
+                        <span className="sr-only">
+                          : find {item.name} on {store.name} (opens in a new
+                          tab)
+                        </span>
+                      </a>
+                      <button
+                        aria-label={`Remove ${item.name}`}
+                        className="btn min-h-9 px-2 text-stone-500 hover:bg-stone-100 hover:text-red-700"
+                        onClick={() => removeShoppingItem(item.id)}
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
 
-            {toBuy.length > 0 && (
-              <section className="card mt-4" aria-labelledby="amazon-heading">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 id="amazon-heading" className="font-semibold">Shop on Amazon</h3>
-                  <select aria-label="Amazon store" className="field min-h-9 w-auto py-1 text-sm" value={store.id} onChange={(e) => setAmazonStore(e.target.value)}>
-                    {AMAZON_STORES.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <p className="mt-1 text-sm text-stone-600">
-                  Opens {store.name.split(" ")[0]}&apos;s grocery search for each item in a new tab. Pick the one you want and add it to your {store.cart} there, then
-                  come back for the next. Tick items off here once they arrive.
-                </p>
-                {nextOnAmazon ? (
-                  <a
-                    href={amazonSearchUrl(nextOnAmazon.name, store)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => markOpened(nextOnAmazon.id)}
-                    className="btn mt-3 w-full bg-amber-400 text-stone-900 hover:bg-amber-500"
-                  >
-                    {openedCount === 0 ? "Start" : "Next"}: find {nextOnAmazon.name} ({openedCount + 1} of {toBuy.length}) ↗
-                  </a>
-                ) : (
-                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
-                    <span>All {toBuy.length} items opened on Amazon. Check your {store.cart} there to finish.</span>
-                    <button className="font-semibold underline" onClick={() => setOpened(new Set())}>Start again</button>
-                  </div>
-                )}
-              </section>
+        {/* Lists saved before ticking moved things straight in may still hold ticked items. */}
+        {checked > 0 && (
+          <button
+            className="btn-quiet mt-3 w-full"
+            onClick={moveCheckedToPantry}
+          >
+            Move {checked} ticked item{checked === 1 ? "" : "s"} to pantry
+          </button>
+        )}
+
+        <Suggestions
+          likedCount={likedCount}
+          plan={plan}
+          cantCook={cantCook.map((d) => d.name)}
+          max={max}
+          setMax={setMax}
+        />
+        {toBuy.length > 0 && (
+          <section className="card mt-4" aria-labelledby="amazon-heading">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 id="amazon-heading" className="font-semibold">
+                Shop on Amazon
+              </h3>
+              <select
+                aria-label="Amazon store"
+                className="field min-h-9 w-auto py-1 text-sm"
+                value={store.id}
+                onChange={(e) => setAmazonStore(e.target.value)}
+              >
+                {AMAZON_STORES.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <p className="mt-1 text-sm text-stone-600">
+              Opens {store.name.split(" ")[0]}&apos;s grocery search for each
+              item in a new tab. Pick the one you want and add it to your{" "}
+              {store.cart} there, then come back for the next. Tick items off
+              here once they arrive.
+            </p>
+            {nextOnAmazon ? (
+              <a
+                href={amazonSearchUrl(nextOnAmazon.name, store)}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => markOpened(nextOnAmazon.id)}
+                className="btn mt-3 w-full bg-amber-400 text-stone-900 hover:bg-amber-500"
+              >
+                {openedCount === 0 ? "Start" : "Next"}: find {nextOnAmazon.name}{" "}
+                ({openedCount + 1} of {toBuy.length}) ↗
+              </a>
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+                <span>
+                  All {toBuy.length} items opened on Amazon. Check your{" "}
+                  {store.cart} there to finish.
+                </span>
+                <button
+                  className="font-semibold underline"
+                  onClick={() => setOpened(new Set())}
+                >
+                  Start again
+                </button>
+              </div>
             )}
-          </>
+          </section>
         )}
       </section>
 
       <NearbyStores />
     </>
+  );
+}
+
+/** Items to buy for the most liked dishes, shown under My list ready to add with a tap. */
+function Suggestions({
+  likedCount,
+  plan,
+  cantCook,
+  max,
+  setMax,
+}: {
+  likedCount: number;
+  plan: ShoppingPlan;
+  cantCook: string[];
+  max: number;
+  setMax: (max: number) => void;
+}) {
+  const names = plan.items.map((i) => ingredientName(i.ingredientId));
+  return (
+    <section
+      className="mt-6 rounded-2xl border-2 border-dashed border-stone-300 p-4"
+      aria-labelledby="suggest-heading"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="suggest-heading" className="font-semibold">
+          Suggested for dishes you like
+        </h3>
+        {likedCount > 0 && (
+          <select
+            aria-label="How many to suggest"
+            className="field min-h-9 w-auto py-1 text-sm"
+            value={max}
+            onChange={(e) => setMax(Number(e.target.value))}
+          >
+            {SIZES.map((s) => (
+              <option key={s.label} value={s.max}>
+                {s.label}
+              </option>
+            ))}
+          </select>
+        )}
+      </div>
+
+      {likedCount === 0 ? (
+        <p className="mt-2 text-sm text-stone-600">
+          <Link
+            href="/dishes"
+            className="font-semibold text-emerald-700 underline"
+          >
+            Like some dishes
+          </Link>{" "}
+          and what they need shows up here.
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 text-sm text-stone-600">
+            {plan.items.length === 0
+              ? plan.leftOut.length === 0
+                ? cantCook.length > 0
+                  ? "Your pantry and list cover every liked dish your equipment allows."
+                  : `Your pantry and list cover all ${likedCount} of your liked dishes.`
+                : "No liked dish fits in so few items. Suggest more."
+              : `${plan.items.length} more item${plan.items.length === 1 ? "" : "s"} would let you make ${plan.unlocked.length} more liked dish${plan.unlocked.length === 1 ? "" : "es"}.`}
+          </p>
+          {plan.items.length > 0 && (
+            <>
+              <ul className="mt-2 divide-y divide-stone-200">
+                {plan.items.map((item, index) => (
+                  <li
+                    key={item.ingredientId}
+                    className="flex min-h-11 items-center gap-3 py-1.5"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-medium">{names[index]}</span>
+                      <span className="block text-xs text-stone-500">
+                        for {item.forDishes.map(dishName).join(", ")}
+                      </span>
+                    </span>
+                    <button
+                      className="btn-quiet min-h-9 shrink-0 px-3 text-sm"
+                      aria-label={`Add ${names[index]} to my list`}
+                      onClick={() => addToShopping([names[index]])}
+                    >
+                      + Add
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {plan.items.length > 1 && (
+                <button
+                  className="btn-primary mt-3 w-full"
+                  onClick={() => addToShopping(names)}
+                >
+                  Add all {plan.items.length} to my list
+                </button>
+              )}
+            </>
+          )}
+          {cantCook.length > 0 && (
+            <p className="mt-3 text-xs text-stone-500">
+              Skipped for your equipment: {cantCook.join(", ")}.{" "}
+              <Link href="/pantry" className="underline">
+                Change equipment
+              </Link>
+            </p>
+          )}
+          {plan.leftOut.length > 0 && plan.items.length > 0 && (
+            <p className="mt-3 text-xs text-stone-500">
+              Not covered yet: {plan.leftOut.map((d) => d.name).join(", ")}.
+            </p>
+          )}
+        </>
+      )}
+    </section>
   );
 }

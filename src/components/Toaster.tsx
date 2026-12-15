@@ -2,10 +2,16 @@
 
 import { useSyncExternalStore } from "react";
 
+interface Action {
+  label: string;
+  run: () => void;
+}
+
 interface Toast {
   id: number;
   message: string;
   onUndo?: () => void;
+  action?: Action;
 }
 
 let current: Toast | null = null;
@@ -20,11 +26,14 @@ function hide() {
   emit();
 }
 
-/** Show a short message above the tab bar for 5 seconds, with an Undo button if given. */
-export function showToast(message: string, onUndo?: () => void) {
+/**
+ * Show a short message above the tab bar for 5 seconds, with an Undo button if given and
+ * another button for a follow-up action (then it stays 8 seconds, to give time to read).
+ */
+export function showToast(message: string, onUndo?: () => void, action?: Action) {
   clearTimeout(timer);
-  current = { id: nextId++, message, onUndo };
-  timer = setTimeout(hide, 5000);
+  current = { id: nextId++, message, onUndo, action };
+  timer = setTimeout(hide, action ? 8000 : 5000);
   emit();
 }
 
@@ -41,6 +50,16 @@ export function Toaster() {
       {toast && (
         <div key={toast.id} className="pointer-events-auto flex items-center justify-between gap-3 rounded-xl bg-stone-900 px-4 py-3 text-sm text-white shadow-lg">
           <span>{toast.message}</span>
+          {toast.action && (
+            <button
+              className="shrink-0 rounded-lg bg-emerald-600 px-3 py-1.5 font-semibold text-white"
+              onClick={() => {
+                toast.action?.run();
+              }}
+            >
+              {toast.action.label}
+            </button>
+          )}
           {toast.onUndo && (
             <button
               className="shrink-0 font-semibold text-emerald-300 underline"

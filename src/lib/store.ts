@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { putAwayIn } from "./aisles";
 import { type Diet, suitsDiet } from "./diet";
 import { nextSet, type Pick } from "./discover";
 import { DISHES } from "./dishes";
@@ -212,8 +213,24 @@ export const removeShoppingItem = (id: string) =>
 /** Bought it: move every ticked shopping item into the pantry. */
 export function moveCheckedToPantry() {
   const bought = state.shopping.filter((i) => i.checked);
-  addToPantry(bought.map((i) => ({ name: i.name })));
+  addToPantry(bought.map((i) => ({ name: i.name, location: state.pantry.some((p) => sameItem(p.name, i.name)) ? undefined : putAwayIn(i.name) })));
   update((s) => ({ ...s, shopping: s.shopping.filter((i) => !i.checked) }));
+}
+
+/**
+ * Ticking an item off at the shop: it goes into the pantry, where it is usually kept, and
+ * leaves the list. Returns a function that undoes it.
+ */
+export function buyShoppingItem(id: string): () => void {
+  if (!loaded) load();
+  const { pantry, shopping } = state;
+  const item = shopping.find((i) => i.id === id);
+  if (!item) return () => {};
+  // Something already in stock stays where it is kept.
+  const known = pantry.some((p) => sameItem(p.name, item.name));
+  addToPantry([{ name: item.name, location: known ? undefined : putAwayIn(item.name) }]);
+  update((s) => ({ ...s, shopping: s.shopping.filter((i) => i.id !== id) }));
+  return () => update((s) => ({ ...s, pantry, shopping }));
 }
 
 /** Record what kitchen equipment is owned. */

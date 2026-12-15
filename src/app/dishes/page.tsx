@@ -15,10 +15,10 @@ import { SET_SIZE } from "@/lib/discover";
 import { DISHES } from "@/lib/dishes";
 import { describeMissing, EQUIPMENT_NEEDED, equipmentName, missingEquipment } from "@/lib/equipment";
 import { ingredientName } from "@/lib/ingredients";
-import { stockFrom } from "@/lib/planner";
+import { missingFor, stockFrom } from "@/lib/planner";
 import { matchesSearch } from "@/lib/search";
 import type { Preference } from "@/lib/planner";
-import { lastCooked, restorePreference, setDiet, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
+import { addToShopping, lastCooked, restorePreference, setDiet, setPreference, showFewerDiscovery, showMoreDiscovery, startDiscovery, useAppState } from "@/lib/store";
 
 const FILTERS = ["For you", "All", "Liked", "Not rated"] as const;
 const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
@@ -45,11 +45,29 @@ export default function DishesPage() {
   const hidesRated = forYou || filter === "Not rated";
 
   // Where a rated dish leaves the list, the rating can be undone for a few seconds.
+  // A new like also offers to put what the dish still needs on My list.
   const rate = (id: string, pref: Preference) => {
     const before = prefs[id];
     setPreference(id, pref);
-    if (hidesRated && before !== pref) {
-      showToast(`${pref === "like" ? "👍 Liked" : "👎 Disliked"} ${dishName(id)}`, () => restorePreference(id, before));
+    if (before === pref) return;
+    const dish = DISHES.find((d) => d.id === id);
+    const needed =
+      pref === "like" && dish
+        ? // What is already on My list counts as had: spaghetti there covers "pasta".
+          missingFor(dish, stockFrom([...pantry, ...state.shopping.filter((i) => !i.checked)].map((i) => i.name))).map(ingredientName)
+        : [];
+    const undo = hidesRated ? () => restorePreference(id, before) : undefined;
+    const label = `${pref === "like" ? "👍 Liked" : "👎 Disliked"} ${dishName(id)}`;
+    if (needed.length > 0) {
+      showToast(`${label}. It still needs ${needed.join(", ")}.`, undo, {
+        label: needed.length === 1 ? "Add to list" : `Add ${needed.length} to list`,
+        run: () => {
+          addToShopping(needed);
+          showToast(`🛒 Added ${needed.length === 1 ? needed[0] : `${needed.length} items`} to My list`);
+        },
+      });
+    } else if (undo) {
+      showToast(label, undo);
     }
   };
 
