@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { putAwayIn } from "./aisles";
 import { MAX_SERVINGS, MIN_SERVINGS } from "./amounts";
+import type { Day, Week } from "./week";
 import { type Diet, suitsDiet } from "./diet";
 import { nextSet, type Pick } from "./discover";
 import { DISHES } from "./dishes";
@@ -19,6 +20,10 @@ export interface PantryItem {
   name: string;
   quantity: string;
   location: Location;
+  /** When it was added (or restocked), so fresh food that needs eating can be put first. */
+  added?: number;
+  /** Marked by hand as needing eating soon. */
+  useSoon?: boolean;
 }
 
 export interface ShoppingItem {
@@ -43,6 +48,8 @@ export interface AppState {
   diet?: Diet;
   /** True once the guided setup has been finished. */
   setupDone?: boolean;
+  /** The dish planned for each day of the week. */
+  week?: Week;
   /** How many people meals are for; recipes and the shopping list scale to it. */
   servings?: number;
   /** Dishes marked as cooked, newest first. */
@@ -77,6 +84,12 @@ function load() {
   try {
     const raw = window.localStorage.getItem(KEY);
     if (raw) state = { ...EMPTY, ...(JSON.parse(raw) as Partial<AppState>) };
+    // Items saved before add dates were kept start counting from now.
+    if (state.pantry.some((p) => p.added === undefined)) {
+      const now = Date.now();
+      state = { ...state, pantry: state.pantry.map((p) => (p.added === undefined ? { ...p, added: now } : p)) };
+      window.localStorage.setItem(KEY, JSON.stringify(state));
+    }
   } catch {
     // Unreadable or blocked storage: start empty rather than crash.
   }
@@ -142,13 +155,16 @@ export function addToPantry(items: NewPantryItem[]) {
       if (!name) continue;
       const at = pantry.findIndex((p) => sameItem(p.name, name));
       if (at >= 0) {
+        // Restocked: it is fresh again.
         pantry[at] = {
           ...pantry[at],
           quantity: item.quantity?.trim() || pantry[at].quantity,
           location: item.location ?? pantry[at].location,
+          added: Date.now(),
+          useSoon: undefined,
         };
       } else {
-        pantry.push({ id: newId(), name, quantity: item.quantity?.trim() ?? "", location: item.location ?? "Cupboard" });
+        pantry.push({ id: newId(), name, quantity: item.quantity?.trim() ?? "", location: item.location ?? "Cupboard", added: Date.now() });
       }
     }
     return { ...s, pantry };
@@ -352,6 +368,16 @@ export function setDiet(diet: Diet) {
     return { ...next, discovery: { ...prev, current, batches: undefined } };
   });
 }
+
+/** Mark a pantry item as needing eating soon, or not. */
+export const toggleUseSoon = (id: string) =>
+  update((s) => ({ ...s, pantry: s.pantry.map((p) => (p.id === id ? { ...p, useSoon: !p.useSoon || undefined } : p)) }));
+
+/** Plan a dish for a day of the week, or clear the day with undefined. */
+export const planDay = (day: Day, dishId: string | undefined) => update((s) => ({ ...s, week: { ...s.week, [day]: dishId } }));
+
+/** Empty the week's plan. */
+export const clearWeek = () => update((s) => ({ ...s, week: {} }));
 
 /** Set how many people meals are cooked for. */
 export const setServings = (servings: number) =>

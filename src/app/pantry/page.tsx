@@ -7,7 +7,8 @@ import { EquipmentPicker } from "@/components/EquipmentPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { StaplesChecklist } from "@/components/StaplesChecklist";
 import { INGREDIENTS, resolveIngredient } from "@/lib/ingredients";
-import { addToPantry, LOCATIONS, removePantryItem, setDiet, updatePantryItem, useAppState, type Location } from "@/lib/store";
+import { addToPantry, LOCATIONS, removePantryItem, setDiet, toggleUseSoon, updatePantryItem, useAppState, type Location } from "@/lib/store";
+import { needsUsingSoon } from "@/lib/useitup";
 
 export default function PantryPage() {
   const { pantry, diet } = useAppState();
@@ -78,7 +79,17 @@ export default function PantryPage() {
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-medium">{item.name}</p>
                       {!resolveIngredient(item.name) && <p className="text-xs text-stone-500">Not used by any recipe yet</p>}
+                      {needsUsingSoon(item) && <p className="text-xs font-medium text-amber-800">Use soon: dishes that use it come first</p>}
                     </div>
+                    <button
+                      aria-label={`${item.name} needs using soon`}
+                      aria-pressed={!!item.useSoon}
+                      title="Needs using soon"
+                      className={`btn h-9 w-9 shrink-0 px-0 ${item.useSoon ? "bg-amber-100" : "opacity-40 grayscale"}`}
+                      onClick={() => toggleUseSoon(item.id)}
+                    >
+                      ⏰
+                    </button>
                     <input
                       aria-label={`Amount of ${item.name}`}
                       className="field min-h-9 w-24 text-sm"

@@ -97,6 +97,9 @@ export default function ShoppingPage() {
         <h2 id="list-heading" className="mb-2 text-lg font-semibold">
           My list
         </h2>
+        <Link href="/plan" className="mb-3 inline-block text-sm font-semibold text-emerald-700 underline">
+          📅 Plan the week and shop for it in one go
+        </Link>
         <form onSubmit={addManual} className="flex gap-2">
           <input
             aria-label="Add an item to the list"

@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { CookedButton } from "@/components/CookedButton";
 import { CookModeButton } from "@/components/CookMode";
+import { PlanDayPicker } from "@/components/PlanDayPicker";
 import { IngredientList } from "@/components/IngredientList";
 import { ServingsPicker, useServings } from "@/components/ServingsPicker";
 import { amountFor } from "@/lib/amounts";
@@ -224,6 +225,7 @@ export default function DishesPage() {
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                     <CookModeButton dish={dish} />
                     <CookedButton dish={dish} />
+                    <PlanDayPicker dishId={dish.id} />
                     {lastCooked(state, dish.id) !== undefined && (
                       <span className="text-xs text-stone-500">Last cooked {cookedWhen(lastCooked(state, dish.id)!)}</span>
                     )}

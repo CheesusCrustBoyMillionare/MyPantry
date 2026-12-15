@@ -40,3 +40,18 @@ export function cookedWhen(at: number, now: number = Date.now()): string {
   if (days < 7) return `${days} days ago`;
   return `on ${new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`;
 }
+
+/**
+ * Dishes worth cooking again: ones cooked and liked, most recently cooked first, each once.
+ */
+export function cookAgain(cooked: { dish: string; at: number }[], liked: (dishId: string) => boolean, limit = 5): { dish: string; at: number }[] {
+  const seen = new Set<string>();
+  const out: { dish: string; at: number }[] = [];
+  for (const entry of [...cooked].sort((a, b) => b.at - a.at)) {
+    if (seen.has(entry.dish) || !liked(entry.dish)) continue;
+    seen.add(entry.dish);
+    out.push(entry);
+    if (out.length === limit) break;
+  }
+  return out;
+}

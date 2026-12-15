@@ -12,7 +12,7 @@ import type { DishOption } from "@/lib/planner";
 import { swapName, type Swap } from "@/lib/swaps";
 import { useAppState } from "@/lib/store";
 
-export function DishCard({ option, cookedAt, swaps = [] }: { option: DishOption; cookedAt?: number; swaps?: Swap[] }) {
+export function DishCard({ option, cookedAt, swaps = [], usesUp = [] }: { option: DishOption; cookedAt?: number; swaps?: Swap[]; usesUp?: string[] }) {
   const { dish, missing, liked } = option;
   const servings = useServings();
   const pantryNames = useAppState().pantry.map((p) => p.name);
@@ -29,6 +29,11 @@ export function DishCard({ option, cookedAt, swaps = [] }: { option: DishOption;
           <p className="text-xs text-stone-500">
             {dish.minutes} min{cookedAt !== undefined && ` · Cooked ${cookedWhen(cookedAt)}`}
           </p>
+          {usesUp.length > 0 && (
+            <p className="mt-1 text-xs font-medium text-amber-800">
+              <span aria-hidden>⏰ </span>Uses up your {usesUp.map((id) => ingredientName(id).toLowerCase()).join(" and ")}
+            </p>
+          )}
           <p className="mt-2 text-sm text-stone-700">{dish.method}</p>
           {swaps.length > 0 && (
             <p className="mt-2 text-sm text-sky-800">

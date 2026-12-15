@@ -40,12 +40,20 @@ function useWakeLock() {
 }
 
 /** Opens cook mode for a dish. */
-export function CookModeButton({ dish, className = "btn-quiet min-h-9 px-3 text-xs" }: { dish: Dish; className?: string }) {
+export function CookModeButton({
+  dish,
+  className = "btn-quiet min-h-9 px-3 text-xs",
+  label = "Cook mode",
+}: {
+  dish: Dish;
+  className?: string;
+  label?: string;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <>
       <button className={className} onClick={() => setOpen(true)}>
-        <span aria-hidden>👩‍🍳</span> Cook mode
+        <span aria-hidden>👩‍🍳</span> {label}
       </button>
       {open && <CookMode dish={dish} onClose={() => setOpen(false)} />}
     </>

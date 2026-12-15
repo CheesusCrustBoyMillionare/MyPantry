@@ -6,6 +6,9 @@ import { DishCard } from "@/components/DishCard";
 import { PageHeader } from "@/components/PageHeader";
 import { avoidedIngredients, dietDishes } from "@/lib/diet";
 import { swapsFor } from "@/lib/swaps";
+import { needsUsingSoon, useItUpFirst, usesUp, useSoonIngredients } from "@/lib/useitup";
+import { CookAgain } from "@/components/CookAgain";
+import { WeekCard } from "@/components/WeekCard";
 import { cookableDishes } from "@/lib/equipment";
 import { stockFrom, whatCanIMake } from "@/lib/planner";
 import { lastCooked, useAppState } from "@/lib/store";
@@ -20,7 +23,10 @@ export default function HomePage() {
 
   const stock = stockFrom(pantry.map((p) => p.name));
   const avoided = avoidedIngredients(diet);
-  const options = whatCanIMake(stock, prefs, cookableDishes(equipment, dietDishes(diet)));
+  // Dishes that use up food needing eating soon go first in every list.
+  const soonItems = pantry.filter((p) => needsUsingSoon(p));
+  const soon = useSoonIngredients(soonItems);
+  const options = useItUpFirst(whatCanIMake(stock, prefs, cookableDishes(equipment, dietDishes(diet))), soon);
   const ready = options.filter((o) => o.missing.length === 0);
   // Dishes where everything missing can be swapped for something in stock.
   const swapsOf = new Map(options.filter((o) => o.missing.length > 0).map((o) => [o.dish.id, swapsFor(o.dish, stock, avoided)]));
@@ -48,6 +54,18 @@ export default function HomePage() {
         </div>
       ) : (
         <div className="space-y-6">
+          <WeekCard />
+          <CookAgain />
+
+          {soonItems.length > 0 && (
+            <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <span aria-hidden>⏰ </span>
+              <span className="font-semibold">Use it up:</span> {soonItems.map((p) => p.name).join(", ")}. Dishes that use{" "}
+              {soonItems.length === 1 ? "it" : "them"} come first.{" "}
+              <Link href="/pantry" className="underline">Change in Pantry</Link>
+            </p>
+          )}
+
           <section aria-labelledby="ready-heading">
             <h2 id="ready-heading" className="mb-2 text-lg font-semibold">You can make these now</h2>
             {ready.length === 0 ? (
@@ -57,7 +75,7 @@ export default function HomePage() {
               </p>
             ) : (
               <>
-                <ul className="space-y-3">{visibleReady.map((o) => <DishCard key={o.dish.id} option={o} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
+                <ul className="space-y-3">{visibleReady.map((o) => <DishCard key={o.dish.id} option={o} usesUp={usesUp(o.dish, soon)} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
                 {ready.length > READY_PREVIEW && (
                   <button className="btn-quiet mt-3 w-full" aria-expanded={showAllReady} onClick={() => setShowAllReady((v) => !v)}>
                     {showAllReady ? "Show fewer" : `Show all ${ready.length} dishes`}
@@ -71,7 +89,7 @@ export default function HomePage() {
             <section aria-labelledby="swap-heading">
               <h2 id="swap-heading" className="mb-2 text-lg font-semibold">Make it with a swap</h2>
               <ul className="space-y-3">
-                {withSwap.map((o) => <DishCard key={o.dish.id} option={o} swaps={swapsOf.get(o.dish.id)} cookedAt={lastCooked(state, o.dish.id)} />)}
+                {withSwap.map((o) => <DishCard key={o.dish.id} option={o} swaps={swapsOf.get(o.dish.id)} usesUp={usesUp(o.dish, soon)} cookedAt={lastCooked(state, o.dish.id)} />)}
               </ul>
             </section>
           )}
@@ -79,7 +97,7 @@ export default function HomePage() {
           {close.length > 0 && (
             <section aria-labelledby="close-heading">
               <h2 id="close-heading" className="mb-2 text-lg font-semibold">One item away</h2>
-              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} swaps={swapsOf.get(o.dish.id)} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
+              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} swaps={swapsOf.get(o.dish.id)} usesUp={usesUp(o.dish, soon)} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
             </section>
           )}
         </div>
