@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { DishCard } from "@/components/DishCard";
 import { PageHeader } from "@/components/PageHeader";
-import { dietDishes } from "@/lib/diet";
+import { avoidedIngredients, dietDishes } from "@/lib/diet";
+import { swapsFor } from "@/lib/swaps";
 import { cookableDishes } from "@/lib/equipment";
 import { stockFrom, whatCanIMake } from "@/lib/planner";
 import { lastCooked, useAppState } from "@/lib/store";
@@ -17,9 +18,14 @@ export default function HomePage() {
   const { pantry, prefs, equipment, diet } = state;
   const [showAllReady, setShowAllReady] = useState(false);
 
-  const options = whatCanIMake(stockFrom(pantry.map((p) => p.name)), prefs, cookableDishes(equipment, dietDishes(diet)));
+  const stock = stockFrom(pantry.map((p) => p.name));
+  const avoided = avoidedIngredients(diet);
+  const options = whatCanIMake(stock, prefs, cookableDishes(equipment, dietDishes(diet)));
   const ready = options.filter((o) => o.missing.length === 0);
-  const close = options.filter((o) => o.missing.length === 1).slice(0, 5);
+  // Dishes where everything missing can be swapped for something in stock.
+  const swapsOf = new Map(options.filter((o) => o.missing.length > 0).map((o) => [o.dish.id, swapsFor(o.dish, stock, avoided)]));
+  const withSwap = options.filter((o) => o.missing.length > 0 && swapsOf.get(o.dish.id)!.length === o.missing.length).slice(0, 5);
+  const close = options.filter((o) => o.missing.length === 1 && !withSwap.includes(o)).slice(0, 5);
   const visibleReady = showAllReady ? ready : ready.slice(0, READY_PREVIEW);
 
   return (
@@ -46,7 +52,7 @@ export default function HomePage() {
             <h2 id="ready-heading" className="mb-2 text-lg font-semibold">You can make these now</h2>
             {ready.length === 0 ? (
               <p className="card text-sm text-stone-600">
-                Nothing matches what you have in stock yet. The dishes below are one item away, or{" "}
+                Nothing matches what you have in stock yet. The dishes below are a swap or one item away, or{" "}
                 <Link href="/shopping" className="font-semibold text-emerald-700 underline">plan a shopping trip</Link>.
               </p>
             ) : (
@@ -61,10 +67,19 @@ export default function HomePage() {
             )}
           </section>
   
+          {withSwap.length > 0 && (
+            <section aria-labelledby="swap-heading">
+              <h2 id="swap-heading" className="mb-2 text-lg font-semibold">Make it with a swap</h2>
+              <ul className="space-y-3">
+                {withSwap.map((o) => <DishCard key={o.dish.id} option={o} swaps={swapsOf.get(o.dish.id)} cookedAt={lastCooked(state, o.dish.id)} />)}
+              </ul>
+            </section>
+          )}
+
           {close.length > 0 && (
             <section aria-labelledby="close-heading">
               <h2 id="close-heading" className="mb-2 text-lg font-semibold">One item away</h2>
-              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
+              <ul className="space-y-3">{close.map((o) => <DishCard key={o.dish.id} option={o} swaps={swapsOf.get(o.dish.id)} cookedAt={lastCooked(state, o.dish.id)} />)}</ul>
             </section>
           )}
         </div>

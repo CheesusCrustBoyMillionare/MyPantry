@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AddToShoppingButton } from "@/components/AddToShoppingButton";
 import { CookedButton } from "@/components/CookedButton";
+import { CookModeButton } from "@/components/CookMode";
+import { IngredientList } from "@/components/IngredientList";
+import { ServingsPicker, useServings } from "@/components/ServingsPicker";
+import { amountFor } from "@/lib/amounts";
 import { DietForm } from "@/components/DietPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { SwipeToRate } from "@/components/SwipeToRate";
@@ -26,6 +30,7 @@ const dishName = (id: string) => DISHES.find((d) => d.id === id)?.name ?? id;
 export default function DishesPage() {
   const state = useAppState();
   const { pantry, prefs, equipment, discovery, diet } = state;
+  const servings = useServings();
   // Dishes the diet rules out are hidden everywhere on this page.
   const suitable = dietDishes(diet);
   const hiddenForDiet = DISHES.length - suitable.length;
@@ -54,16 +59,16 @@ export default function DishesPage() {
     const needed =
       pref === "like" && dish
         ? // What is already on My list counts as had: spaghetti there covers "pasta".
-          missingFor(dish, stockFrom([...pantry, ...state.shopping.filter((i) => !i.checked)].map((i) => i.name))).map(ingredientName)
+          missingFor(dish, stockFrom([...pantry, ...state.shopping.filter((i) => !i.checked)].map((i) => i.name)))
         : [];
     const undo = hidesRated ? () => restorePreference(id, before) : undefined;
     const label = `${pref === "like" ? "👍 Liked" : "👎 Disliked"} ${dishName(id)}`;
     if (needed.length > 0) {
-      showToast(`${label}. It still needs ${needed.join(", ")}.`, undo, {
+      showToast(`${label}. It still needs ${needed.map(ingredientName).join(", ")}.`, undo, {
         label: needed.length === 1 ? "Add to list" : `Add ${needed.length} to list`,
         run: () => {
-          addToShopping(needed);
-          showToast(`🛒 Added ${needed.length === 1 ? needed[0] : `${needed.length} items`} to My list`);
+          addToShopping(needed.map((n) => ({ name: ingredientName(n), quantity: amountFor(n, servings) })));
+          showToast(`🛒 Added ${needed.length === 1 ? ingredientName(needed[0]) : `${needed.length} items`} to My list`);
         },
       });
     } else if (undo) {
@@ -194,16 +199,11 @@ export default function DishesPage() {
               {isOpen && (
                 <div id={`recipe-${dish.id}`} className="mt-3 space-y-3 border-t border-stone-100 pt-3 text-sm">
                   <div>
-                    <h3 className="mb-1 font-semibold">You need</h3>
-                    <ul className="space-y-0.5">
-                      {dish.needs.map((id) => (
-                        <li key={id} className="flex items-center gap-2">
-                          <span aria-hidden className={stock.has(id) ? "text-emerald-700" : "text-stone-300"}>{stock.has(id) ? "✓" : "○"}</span>
-                          <span>{ingredientName(id)}</span>
-                          {!stock.has(id) && <span className="text-xs text-amber-800">not in pantry</span>}
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-semibold">You need</h3>
+                      <ServingsPicker />
+                    </div>
+                    <IngredientList dish={dish} />
                   </div>
                   {needsKit.length > 0 && (
                     <p className="text-stone-600">
@@ -222,6 +222,7 @@ export default function DishesPage() {
                     <VideoLink dish={dish} />
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                    <CookModeButton dish={dish} />
                     <CookedButton dish={dish} />
                     {lastCooked(state, dish.id) !== undefined && (
                       <span className="text-xs text-stone-500">Last cooked {cookedWhen(lastCooked(state, dish.id)!)}</span>
@@ -229,7 +230,7 @@ export default function DishesPage() {
                   </div>
                   {missing.length > 0 && (
                     <AddToShoppingButton
-                      names={missing.map(ingredientName)}
+                      names={missing.map((id) => ({ name: ingredientName(id), quantity: amountFor(id, servings) }))}
                       label={`Add ${missing.length} missing item${missing.length === 1 ? "" : "s"} to shopping list`}
                     />
                   )}

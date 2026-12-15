@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { putAwayIn } from "./aisles";
+import { MAX_SERVINGS, MIN_SERVINGS } from "./amounts";
 import { type Diet, suitsDiet } from "./diet";
 import { nextSet, type Pick } from "./discover";
 import { DISHES } from "./dishes";
@@ -23,6 +24,8 @@ export interface PantryItem {
 export interface ShoppingItem {
   id: string;
   name: string;
+  /** How much to buy, when it came from a recipe scaled to the number of people. */
+  quantity?: string;
   checked: boolean;
 }
 
@@ -40,6 +43,8 @@ export interface AppState {
   diet?: Diet;
   /** True once the guided setup has been finished. */
   setupDone?: boolean;
+  /** How many people meals are for; recipes and the shopping list scale to it. */
+  servings?: number;
   /** Dishes marked as cooked, newest first. */
   cooked?: CookedEntry[];
 }
@@ -193,16 +198,23 @@ export const setPreference = (dishId: string, pref: Preference) =>
 export const restorePreference = (dishId: string, pref: Preference | undefined) =>
   update((s) => ({ ...s, prefs: { ...s.prefs, [dishId]: pref } }));
 
-function withShopping(list: ShoppingItem[], names: string[]): ShoppingItem[] {
+/** A name, or a name with how much to buy. */
+export type NewShoppingItem = string | { name: string; quantity?: string };
+
+function withShopping(list: ShoppingItem[], items: NewShoppingItem[]): ShoppingItem[] {
   const shopping = [...list];
-  for (const raw of names) {
+  for (const entry of items) {
+    const { name: raw, quantity } = typeof entry === "string" ? { name: entry, quantity: undefined } : entry;
     const name = raw.trim();
-    if (name && !shopping.some((i) => sameItem(i.name, name))) shopping.push({ id: newId(), name, checked: false });
+    if (!name) continue;
+    const at = shopping.findIndex((i) => sameItem(i.name, name));
+    if (at < 0) shopping.push({ id: newId(), name, checked: false, ...(quantity ? { quantity } : {}) });
+    else if (quantity) shopping[at] = { ...shopping[at], quantity };
   }
   return shopping;
 }
 
-export const addToShopping = (names: string[]) => update((s) => ({ ...s, shopping: withShopping(s.shopping, names) }));
+export const addToShopping = (names: NewShoppingItem[]) => update((s) => ({ ...s, shopping: withShopping(s.shopping, names) }));
 
 export const toggleShoppingItem = (id: string) =>
   update((s) => ({ ...s, shopping: s.shopping.map((i) => (i.id === id ? { ...i, checked: !i.checked } : i)) }));
@@ -228,7 +240,7 @@ export function buyShoppingItem(id: string): () => void {
   if (!item) return () => {};
   // Something already in stock stays where it is kept.
   const known = pantry.some((p) => sameItem(p.name, item.name));
-  addToPantry([{ name: item.name, location: known ? undefined : putAwayIn(item.name) }]);
+  addToPantry([{ name: item.name, quantity: item.quantity, location: known ? undefined : putAwayIn(item.name) }]);
   update((s) => ({ ...s, shopping: s.shopping.filter((i) => i.id !== id) }));
   return () => update((s) => ({ ...s, pantry, shopping }));
 }
@@ -340,6 +352,10 @@ export function setDiet(diet: Diet) {
     return { ...next, discovery: { ...prev, current, batches: undefined } };
   });
 }
+
+/** Set how many people meals are cooked for. */
+export const setServings = (servings: number) =>
+  update((s) => ({ ...s, servings: Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, Math.round(servings))) }));
 
 export const finishSetup = () => update((s) => ({ ...s, setupDone: true }));
 

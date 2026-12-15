@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { NearbyStores } from "@/components/NearbyStores";
+import { ServingsPicker, useServings } from "@/components/ServingsPicker";
+import { amountFor } from "@/lib/amounts";
 import { PageHeader } from "@/components/PageHeader";
 import { AMAZON_STORES, amazonSearchUrl, amazonStore } from "@/lib/amazon";
 import { DISHES } from "@/lib/dishes";
@@ -133,7 +135,10 @@ export default function ShoppingPage() {
                           checked={false}
                           onChange={() => buy(item.id, item.name)}
                         />
-                        <span>{item.name}</span>
+                        <span>
+                          {item.name}
+                          {item.quantity && <span className="ml-1.5 text-sm text-stone-500">{item.quantity}</span>}
+                        </span>
                         <span className="sr-only">
                           : tick when bought to put it in your pantry
                         </span>
@@ -256,7 +261,11 @@ function Suggestions({
   max: number;
   setMax: (max: number) => void;
 }) {
+  const servings = useServings();
   const names = plan.items.map((i) => ingredientName(i.ingredientId));
+  // Enough of each for one of its dishes, for the number of people eating.
+  const amounts = plan.items.map((i) => amountFor(i.ingredientId, servings));
+  const items = names.map((name, index) => ({ name, quantity: amounts[index] }));
   return (
     <section
       className="mt-6 rounded-2xl border-2 border-dashed border-stone-300 p-4"
@@ -281,6 +290,12 @@ function Suggestions({
           </select>
         )}
       </div>
+
+      {likedCount > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-stone-600">
+          Amounts for <ServingsPicker />
+        </div>
+      )}
 
       {likedCount === 0 ? (
         <p className="mt-2 text-sm text-stone-600">
@@ -314,13 +329,13 @@ function Suggestions({
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">{names[index]}</span>
                       <span className="block text-xs text-stone-500">
-                        for {item.forDishes.map(dishName).join(", ")}
+                        {amounts[index]} · for {item.forDishes.map(dishName).join(", ")}
                       </span>
                     </span>
                     <button
                       className="btn-quiet min-h-9 shrink-0 px-3 text-sm"
                       aria-label={`Add ${names[index]} to my list`}
-                      onClick={() => addToShopping([names[index]])}
+                      onClick={() => addToShopping([items[index]])}
                     >
                       + Add
                     </button>
@@ -330,7 +345,7 @@ function Suggestions({
               {plan.items.length > 1 && (
                 <button
                   className="btn-primary mt-3 w-full"
-                  onClick={() => addToShopping(names)}
+                  onClick={() => addToShopping(items)}
                 >
                   Add all {plan.items.length} to my list
                 </button>

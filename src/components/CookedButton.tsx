@@ -8,19 +8,19 @@ import type { Preference } from "@/lib/planner";
 import { cookDish, useAppState } from "@/lib/store";
 
 /** "I cooked this": opens a sheet to take used-up items out of the pantry and say how it was. */
-export function CookedButton({ dish }: { dish: Dish }) {
+export function CookedButton({ dish, onCooked, big }: { dish: Dish; onCooked?: () => void; big?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn-quiet min-h-9 px-3 text-xs" onClick={() => setOpen(true)}>
+      <button className={big ? "btn-primary w-full" : "btn-quiet min-h-9 px-3 text-xs"} onClick={() => setOpen(true)}>
         <span aria-hidden>🍳</span> I cooked this
       </button>
-      {open && <CookedSheet dish={dish} onClose={() => setOpen(false)} />}
+      {open && <CookedSheet dish={dish} onClose={() => setOpen(false)} onCooked={onCooked} />}
     </>
   );
 }
 
-function CookedSheet({ dish, onClose }: { dish: Dish; onClose: () => void }) {
+function CookedSheet({ dish, onClose, onCooked }: { dish: Dish; onClose: () => void; onCooked?: () => void }) {
   const { pantry, prefs } = useAppState();
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -48,6 +48,7 @@ function CookedSheet({ dish, onClose }: { dish: Dish; onClose: () => void }) {
     const taken = n > 0 ? ` · ${n} item${n === 1 ? "" : "s"} out of the pantry${restock ? " and onto your list" : ""}` : "";
     showToast(`🍳 Cooked ${dish.name}${taken}`, undo);
     ref.current?.close();
+    onCooked?.();
   };
 
   const rateButton = (pref: Preference, label: string, on: string) => (
