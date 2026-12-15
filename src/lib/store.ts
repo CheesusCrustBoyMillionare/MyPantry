@@ -40,6 +40,8 @@ export interface AppState {
   setupDone?: boolean;
   /** Dishes marked as cooked, newest first. */
   cooked?: CookedEntry[];
+  /** When the pantry was last changed or confirmed, so a stale one can be checked. */
+  pantryTouchedAt?: number;
 }
 
 export interface CookedEntry {
@@ -79,7 +81,9 @@ function update(next: (s: AppState) => AppState) {
   // A page that changes data without showing it (such as Scan) may not have loaded yet;
   // starting from the empty state here would overwrite what is saved.
   if (!loaded) load();
-  state = next(state);
+  const out = next(state);
+  // Any change to the pantry counts as looking after it, unless the change set the time itself.
+  state = out.pantry !== state.pantry && out.pantryTouchedAt === state.pantryTouchedAt ? { ...out, pantryTouchedAt: Date.now() } : out;
   try {
     window.localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
@@ -287,6 +291,9 @@ export function setDiet(diet: Diet) {
     return { ...next, discovery: { ...prev, current, batches: undefined } };
   });
 }
+
+/** "Looks right": the pantry was checked and nothing needs changing. */
+export const confirmPantry = () => update((s) => ({ ...s, pantryTouchedAt: Date.now() }));
 
 export const finishSetup = () => update((s) => ({ ...s, setupDone: true }));
 

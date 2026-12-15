@@ -3,12 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+/** Three tabs: pages that belong to a tab (Scan under Pantry, Dishes under Tonight) share its highlight. */
 const TABS = [
-  { href: "/", label: "Hungry", icon: "🍽️" },
-  { href: "/pantry", label: "Pantry", icon: "🥫" },
-  { href: "/scan", label: "Scan", icon: "📷" },
-  { href: "/dishes", label: "Dishes", icon: "👍" },
-  { href: "/shopping", label: "Shop", icon: "🛒" },
+  { href: "/", label: "Tonight", icon: "🍽️", also: ["/dishes"] },
+  { href: "/pantry", label: "Pantry", icon: "🥫", also: ["/scan"] },
+  { href: "/shopping", label: "Shop", icon: "🛒", also: [] as string[] },
 ];
 
 export function Nav() {
@@ -20,7 +19,7 @@ export function Nav() {
     >
       <ul className="mx-auto flex max-w-xl">
         {TABS.map((tab) => {
-          const active = pathname === tab.href;
+          const active = pathname === tab.href || tab.also.includes(pathname);
           return (
             <li key={tab.href} className="flex-1">
               <Link

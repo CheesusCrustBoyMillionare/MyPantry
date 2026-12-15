@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cookedWhen, pantryMatches } from "./cooking";
+import { cookedStats, cookedWhen, pantryCheckDue, pantryMatches } from "./cooking";
 import { DISHES } from "./dishes";
 
 const dish = (id: string) => DISHES.find((d) => d.id === id)!;
@@ -45,5 +45,40 @@ describe("pantryMatches with specific kinds", () => {
       ["Penne", "pasta"],
       ["Extra virgin olive oil", "oil"],
     ]);
+  });
+});
+
+describe("cookedStats", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.UTC(2026, 11, 14, 18);
+
+  it("counts different dishes and this week's cooking", () => {
+    const cooked = [
+      { dish: "omelette", at: now - DAY },
+      { dish: "omelette", at: now - 2 * DAY },
+      { dish: "bolognese", at: now - 6 * DAY },
+      { dish: "pancakes", at: now - 20 * DAY },
+    ];
+    expect(cookedStats(cooked, now)).toEqual({ tried: 3, thisWeek: 3 });
+  });
+
+  it("is zero before anything is cooked", () => {
+    expect(cookedStats(undefined, now)).toEqual({ tried: 0, thisWeek: 0 });
+  });
+});
+
+describe("pantryCheckDue", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = Date.UTC(2026, 11, 14, 18);
+
+  it("asks once the pantry has been left for a week", () => {
+    expect(pantryCheckDue(now - 6 * DAY, 10, now)).toBeNull();
+    expect(pantryCheckDue(now - 7 * DAY, 10, now)).toBe(7);
+    expect(pantryCheckDue(now - 12 * DAY, 10, now)).toBe(12);
+  });
+
+  it("never asks about an empty pantry, or one never touched since this was added", () => {
+    expect(pantryCheckDue(now - 30 * DAY, 0, now)).toBeNull();
+    expect(pantryCheckDue(undefined, 10, now)).toBeNull();
   });
 });

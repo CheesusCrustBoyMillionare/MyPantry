@@ -7,6 +7,7 @@ import { CookedButton } from "@/components/CookedButton";
 import { DietForm } from "@/components/DietPicker";
 import { PageHeader } from "@/components/PageHeader";
 import { SwipeToRate } from "@/components/SwipeToRate";
+import { TonightTabs } from "@/components/TonightTabs";
 import { showToast } from "@/components/Toaster";
 import { VideoLink } from "@/components/VideoLink";
 import { cookedWhen } from "@/lib/cooking";
@@ -68,6 +69,7 @@ export default function DishesPage() {
 
   return (
     <>
+      <TonightTabs current="discover" />
       <PageHeader title="Dishes">
         Mark what you like and don&apos;t like. The For you list leans towards your likes, and shopping suggestions aim for them too; dislikes are never suggested. {likedCount} liked so far.
       </PageHeader>
