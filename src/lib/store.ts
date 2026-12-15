@@ -8,8 +8,9 @@ import { canCook, EQUIPMENT } from "./equipment";
 import { normalise, resolveIngredient } from "./ingredients";
 import type { Preference, Preferences } from "./planner";
 
-export const LOCATIONS = ["Cupboard", "Fridge", "Freezer"] as const;
-export type Location = (typeof LOCATIONS)[number];
+import { LOCATIONS, type Location } from "./locations";
+
+export { LOCATIONS, type Location };
 
 export interface PantryItem {
   id: string;
@@ -98,6 +99,12 @@ function getSnapshot() {
   return state;
 }
 
+/** The current state, for code outside React (such as a scan finishing). */
+export function getAppState(): AppState {
+  if (!loaded) load();
+  return state;
+}
+
 /** The whole app state, kept in this browser's local storage. */
 export const useAppState = (): AppState => useSyncExternalStore(subscribe, getSnapshot, () => EMPTY);
 
@@ -141,6 +148,35 @@ export function addToPantry(items: NewPantryItem[]) {
     return { ...s, pantry };
   });
 }
+
+/** One pantry item a scan added or changed, with how it was before if it was already there. */
+export interface ScanAdded extends PantryItem {
+  before?: PantryItem;
+}
+
+/**
+ * Add what a scan found straight away, with no review screen. Returns each item as it now
+ * stands in the pantry and a function that undoes the whole scan.
+ */
+export function addFromScan(items: NewPantryItem[], equipmentIds: string[] = []): { added: ScanAdded[]; undo: () => void } {
+  if (!loaded) load();
+  const { pantry, equipment } = state;
+  addToPantry(items);
+  if (equipmentIds.length > 0) addEquipment(equipmentIds);
+  const added = new Map<string, ScanAdded>();
+  for (const item of items) {
+    const now = item.name.trim() && state.pantry.find((p) => sameItem(p.name, item.name));
+    if (now && !added.has(now.id)) added.set(now.id, { ...now, before: pantry.find((p) => p.id === now.id) });
+  }
+  return { added: [...added.values()], undo: () => update((s) => ({ ...s, pantry, equipment })) };
+}
+
+/** Take back one item a scan added: removed if it was new, otherwise put back as it was. */
+export const undoScanItem = (entry: ScanAdded) =>
+  update((s) => ({
+    ...s,
+    pantry: entry.before ? s.pantry.map((p) => (p.id === entry.id ? entry.before! : p)) : s.pantry.filter((p) => p.id !== entry.id),
+  }));
 
 export const updatePantryItem = (id: string, patch: Partial<Omit<PantryItem, "id">>) =>
   update((s) => ({ ...s, pantry: s.pantry.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));

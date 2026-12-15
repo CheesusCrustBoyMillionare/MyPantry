@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { resolveIngredient } from "./ingredients";
 import { EQUIPMENT } from "./equipment";
-import { SAMPLE_EQUIPMENT, SAMPLE_SCANS } from "./sample";
+import { SAMPLE_EQUIPMENT, SAMPLE_KITCHEN } from "./sample";
 
 describe("sample scans", () => {
   it("map to the ingredients the dishes use, apart from the deliberate unknowns", () => {
     const resolved = Object.fromEntries(
-      Object.values(SAMPLE_SCANS).flat().map((item) => [item.name, resolveIngredient(item.name)]),
+      SAMPLE_KITCHEN.map((item) => [item.name, resolveIngredient(item.name)]),
     );
     expect(resolved).toEqual({
       Spaghetti: "spaghetti",
@@ -40,6 +40,6 @@ describe("sample scans", () => {
   });
 
   it("only spot known equipment", () => {
-    for (const id of Object.values(SAMPLE_EQUIPMENT).flat()) expect(EQUIPMENT.map((e) => e.id)).toContain(id);
+    for (const id of SAMPLE_EQUIPMENT) expect(EQUIPMENT.map((e) => e.id)).toContain(id);
   });
 });

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Nav } from "@/components/Nav";
+import { ScanButton } from "@/components/ScanButton";
 import { Toaster } from "@/components/Toaster";
 import "./globals.css";
 
@@ -19,7 +20,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className="h-full antialiased">
       <body className="min-h-full">
-        <main className="mx-auto w-full max-w-xl px-4 pt-6 pb-28">{children}</main>
+        <main className="mx-auto w-full max-w-xl px-4 pt-6 pb-44">{children}</main>
+        <ScanButton />
         <Toaster />
         <Nav />
       </body>

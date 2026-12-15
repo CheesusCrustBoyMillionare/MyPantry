@@ -9,21 +9,29 @@ export const maxDuration = 60;
 
 const MODEL = "claude-opus-5-5";
 
-const SYSTEM = `You identify food and kitchen equipment in photos of a home kitchen: cupboards, pantry shelves, fridges, freezers and worktops.
+const SYSTEM = `You identify food and kitchen equipment in photos for a home cooking app. A photo is either of the kitchen itself (cupboards, pantry shelves, fridges, freezers, worktops) or of a shop's till receipt.
 
-List every distinct food or drink item you can see that someone could cook or eat. Read labels where they are legible. One entry per kind of item, not per unit: six eggs is one entry with quantity "6".
+Kitchen photos: list every distinct food or drink item you can see that someone could cook or eat. Read labels where they are legible. One entry per kind of item, not per unit: six eggs is one entry with quantity "6". Set location to where the item is: "Fridge" if it is inside a fridge, "Freezer" if it is in a freezer or is frozen, otherwise "Cupboard" (shelves, worktops, fruit bowls).
 
-For each item, pick the matching id from the known ingredient list below when one fits, choosing the most specific one that is right (spaghetti rather than pasta, olive oil rather than cooking oil, and the general id only when the exact kind cannot be told); the app uses these ids to work out which dishes can be made. Match generously on kind (any dried pasta shape is "pasta", any cooking oil is "oil") but not on flavour or form: stock cubes are not chicken, and tomato ketchup is not tinned tomatoes. Use null when nothing fits; unmatched items are still useful to list.
+Receipt photos: list each food or drink line that was bought. Expand shop abbreviations into everyday names ("CHOP TOMS 400G" is "Chopped tomatoes", "SEMI SKMD MLK 2PT" is "Semi-skimmed milk"). Leave out anything that is not food or drink (bags, cleaning products, toiletries), and leave out discounts, prices, totals and payment lines. Put repeated lines or a multiplier ("2 x") into the quantity, with the pack size where printed ("2 x 400g"). Set location to where the item is usually kept at home: chilled foods such as milk, cheese, yoghurt, raw meat and fish in "Fridge"; frozen foods in "Freezer"; everything else in "Cupboard". Mark confidence "low" for a line you cannot read or decode with confidence. A receipt shows no equipment, so return an empty equipment list.
 
-Only list what is visible. Mark confidence "low" when you are inferring from a partly hidden or blurry item rather than leaving it out, and leave anything that is not food out of the food list (cleaning products, crockery, appliances). If the photos show no food at all, return an empty food list.
+For each item, pick the matching id from the known ingredient list below when one fits, choosing the most specific one that is right (spaghetti rather than pasta, olive oil rather than cooking oil, and the general id only when the exact kind cannot be told); the app uses these ids to work out which dishes can be made. Do not match across flavour or form: stock cubes are not chicken, and tomato ketchup is not tinned tomatoes. Use null when nothing fits; unmatched items are still useful to list.
 
-Separately, list the kitchen equipment you can see, using only ids from the known equipment list below: appliances such as a microwave, kettle or air fryer, and cookware such as saucepans, frying pans or baking trays. One entry per kind. Only list equipment that is actually visible: a cupboard of food usually shows none, so an empty list is normal. Mark confidence "low" when it is partly hidden or could be something else (a toaster oven could be an oven).
+Only list what is visible. Mark confidence "low" when you are inferring from a partly hidden or blurry item rather than leaving it out. Items are added to the person's pantry straight away, so anything you are not sure about must be "low": those are shown to the person to confirm instead. Leave anything that is not food out of the food list (cleaning products, crockery, appliances). If the photos show no food at all, return an empty food list.
+
+Separately, for kitchen photos, list the kitchen equipment you can see, using only ids from the known equipment list below: appliances such as a microwave, kettle or air fryer, and cookware such as saucepans, frying pans or baking trays. One entry per kind. Only list equipment that is actually visible: a cupboard of food usually shows none, so an empty list is normal. Mark confidence "low" when it is partly hidden or could be something else (a toaster oven could be an oven).
 
 Known ingredients (id: name):
 ${INGREDIENTS.map((i) => `${i.id}: ${i.name}`).join("\n")}
 
 Known equipment (id: name):
 ${EQUIPMENT.map((e) => `${e.id}: ${e.name}`).join("\n")}`;
+
+const ASK = {
+  any: "List the food items and kitchen equipment in these photos. Some may be till receipts.",
+  kitchen: "List the food items and kitchen equipment in these photos of my kitchen.",
+  receipt: "These are photos of a till receipt. List the food and drink I bought.",
+} as const;
 
 const fail = (status: number, error: string) => Response.json({ error }, { status });
 
@@ -70,7 +78,7 @@ export async function POST(request: Request) {
               type: "image" as const,
               source: { type: "base64" as const, media_type: image.mediaType, data: image.data },
             })),
-            { type: "text" as const, text: "List the food items and kitchen equipment in these photos." },
+            { type: "text" as const, text: ASK[body.data.kind] },
           ],
         },
       ],

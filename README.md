@@ -3,7 +3,7 @@
 Scan your kitchen with your phone, see what you can cook, and shop for the dishes you like.
 
 - **Setup** – a first-visit guide in four steps: fill the pantry (scan, tick everyday items, or a sample kitchen), say what you don't eat, rate 10 dishes, then see what you can cook tonight.
-- **Scan** – photograph a cupboard, fridge or freezer; the app lists the food it sees and you confirm it.
+- **Scan** – the camera button on every page (or the Scan tab) photographs a cupboard, fridge, freezer or till receipt; what's found goes straight into the pantry, in the right place, with Undo. Items the scan isn't sure about wait for a tap. A single packet can be added by its barcode, looked up in [Open Food Facts](https://world.openfoodfacts.org).
 - **Pantry** – what is in stock, editable by hand or from an "Everyday basics" checklist (tick pasta, eggs, oil… and add them in one go), plus the kitchen equipment you have. Dishes that need equipment you lack are left out of suggestions.
 - **Dishes** – first asks what you don't eat (vegetarian, vegan or pescatarian, allergies, foods you never eat) and hides those dishes everywhere; change it later on Pantry. Then mark dishes you like and dislike. "For you" starts with 10: a broad mix of cuisines and kinds of meal. Rated dishes leave the list, and "Show 10 more" adds dishes like the ones you liked, plus a few wildcards.
 - **Shop** – suggests what to buy so the most liked dishes become makeable for the fewest items, finds the closest supermarkets (Google rating, opening hours, kind of shop), plus a tick-off list that moves bought items into the pantry. "Shop on Amazon" opens Amazon's grocery search for each item in turn (US, UK, Canada or Australia store), so you can add them to your Amazon cart.
@@ -43,7 +43,9 @@ Next.js (App Router) + TypeScript + Tailwind CSS.
 | `src/lib/diet.ts` | Eating styles, allergies and foods never eaten, and which dishes they rule out |
 | `src/lib/cooking.ts` | "I cooked this": which pantry items a dish used, and when it was last cooked |
 | `src/lib/store.ts` | App state, saved in the browser's local storage |
-| `src/app/api/scan/route.ts` | Sends photos to Claude and returns the items found |
+| `src/app/api/scan/route.ts` | Sends kitchen or receipt photos to Claude and returns the items found |
+| `src/app/api/barcode/route.ts` | Looks a barcode up in Open Food Facts (no key needed) |
+| `src/lib/scanJob.ts` | Runs a scan and adds the result to the pantry, wherever it was started |
 | `src/lib/stores.ts`, `src/app/api/stores/route.ts` | Finds nearby supermarkets with Google's Places API: rating, opening hours and kind of shop |
 | `src/app/*/page.tsx` | The five screens |
 
@@ -63,5 +65,5 @@ Keep dish ids stable, because saved likes and dislikes are stored by id. `npm te
 - Data lives in the browser on one device. There are no accounts and nothing syncs between devices yet.
 - The dish catalog is a fixed list of about 775 dishes in code.
 - Stock is in/out per ingredient; amounts are notes and are not used when matching recipes.
-- There are no accounts and no scan passcode. `/api/scan` is guarded by Vercel BotID (`src/instrumentation-client.ts` and `checkBotId()` in the route), an invisible check that the request comes from the app in a real browser, so scans can't be scripted. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes. BotID only works on Vercel; in local development every request counts as human.
+- There are no accounts and no scan passcode. `/api/scan` and `/api/barcode` are guarded by Vercel BotID (`src/instrumentation-client.ts` and `checkBotId()` in the route), an invisible check that the request comes from the app in a real browser, so scans can't be scripted. On Vercel, a firewall rule also limits each IP address to 10 scans every 10 minutes. BotID only works on Vercel; in local development every request counts as human.
 - The supermarket finder on the Shop page needs `GOOGLE_MAPS_API_KEY` (a Google Maps Platform key with the Places API (New) turned on); until it is set, the finder says it is not set up. Each search is a billed Places request, so restrict the key to the Places API and set a daily quota in Google Cloud. Locations are sent to Google for the search and are not stored.

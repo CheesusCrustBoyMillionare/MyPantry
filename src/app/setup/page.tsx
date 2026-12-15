@@ -11,8 +11,8 @@ import { type Diet, dietDishes } from "@/lib/diet";
 import { DISHES } from "@/lib/dishes";
 import { cookableDishes } from "@/lib/equipment";
 import { stockFrom, whatCanIMake } from "@/lib/planner";
-import { SAMPLE_EQUIPMENT, SAMPLE_SCANS } from "@/lib/sample";
-import { addEquipment, addToPantry, finishSetup, LOCATIONS, setDiet, setPreference, startDiscovery, useAppState } from "@/lib/store";
+import { SAMPLE_EQUIPMENT, SAMPLE_KITCHEN } from "@/lib/sample";
+import { addEquipment, addToPantry, finishSetup, setDiet, setPreference, startDiscovery, useAppState } from "@/lib/store";
 
 const STEPS = ["kitchen", "diet", "dishes", "tonight"] as const;
 type Step = (typeof STEPS)[number];
@@ -74,10 +74,8 @@ function Footer({ onBack, next }: { onBack?: () => void; next: React.ReactNode }
 function KitchenStep({ onNext }: { onNext: () => void }) {
   const { pantry } = useAppState();
   function useSample() {
-    for (const location of LOCATIONS) {
-      addToPantry(SAMPLE_SCANS[location].map((i) => ({ name: i.name, quantity: i.quantity, location })));
-      addEquipment(SAMPLE_EQUIPMENT[location]);
-    }
+    addToPantry(SAMPLE_KITCHEN.map(({ name, quantity, location }) => ({ name, quantity, location })));
+    addEquipment(SAMPLE_EQUIPMENT);
   }
 
   return (
@@ -88,7 +86,7 @@ function KitchenStep({ onNext }: { onNext: () => void }) {
         </p>
       )}
       <div className="card">
-        <p className="text-sm text-stone-600">Photograph a cupboard, fridge or freezer and the app lists what it sees. You check the list before anything is added.</p>
+        <p className="text-sm text-stone-600">Photograph your cupboards, fridge and freezer, or a till receipt. What the app finds goes straight into your pantry, and you can undo it.</p>
         <Link href="/scan?next=setup" className="btn-primary mt-3 w-full">
           📷 Scan my kitchen
         </Link>

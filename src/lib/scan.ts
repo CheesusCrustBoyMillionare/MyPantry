@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { EQUIPMENT } from "./equipment";
+import { LOCATIONS } from "./locations";
 
 /** Shapes shared by the scan page and the /api/scan route. */
 
@@ -16,8 +17,11 @@ export const ScanRequestSchema = z.object({
     )
     .min(1)
     .max(MAX_SCAN_IMAGES),
+  /** A hint for what the photos show; with "any" the model works it out. */
+  kind: z.enum(["any", "kitchen", "receipt"]).default("any"),
 });
-export type ScanRequest = z.infer<typeof ScanRequestSchema>;
+export type ScanRequest = z.input<typeof ScanRequestSchema>;
+export type ScanKind = z.infer<typeof ScanRequestSchema>["kind"];
 
 export const ScanResultSchema = z.object({
   items: z.array(
@@ -28,6 +32,9 @@ export const ScanResultSchema = z.object({
         .nullable()
         .describe("The id from the known ingredient list that this item is, or null if none fits."),
       quantity: z.string().nullable().describe("Rough amount if visible, e.g. '6', 'half a bottle', '2 tins'. Null if unclear."),
+      location: z
+        .enum(LOCATIONS)
+        .describe("Where it belongs: where it was seen in the photo, or for a receipt where it is usually kept."),
       confidence: z.enum(["high", "medium", "low"]),
     }),
   ),
